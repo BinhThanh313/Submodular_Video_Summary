@@ -8,7 +8,6 @@
 
 ## 1. Bối cảnh và yêu cầu
 
-- Mentor (khối phần mềm dùng chung) giao một dự án cá nhân trong **2 tuần**, yêu cầu sáng tạo, gây ấn tượng, càng khó càng tốt. Không có gợi ý hay giới hạn phạm vi.
 - Mục tiêu tự đặt ra:
   - Có **chiều sâu thuật toán** (không chỉ là web CRUD).
   - Có **ứng dụng AI** ở đúng chỗ, không gắn AI cho có.
@@ -16,11 +15,11 @@
   - **So sánh được với công cụ thật** đang được dùng, trên cùng dữ liệu, chứ không chỉ so thuật toán với nhau trong một notebook.
 - Các quy tắc làm việc cần thể hiện: top-down bằng mindmap (XMind), nghiên cứu một sản phẩm, clean code và code quality, design patterns và SOLID, autonomy at work.
 
-## 2. Điểm xuất phát: đồ án tốt nghiệp về tối ưu submodular
+## 2. Điểm xuất phát: tối ưu submodular
 
-Đề tài kế thừa đồ án tốt nghiệp *"Tối ưu hàm submodular cho bài toán tóm tắt hình ảnh"* của Hồ Xuân Hùng (Khoa Khoa học máy tính, Đại học Phenikaa, hướng dẫn: TS. Trần Đình Tân). Báo cáo được tác giả chia sẻ; mã nguồn sẽ được gửi sau.
+Đề tài kế thừa từ đề tài *"Tối ưu hàm submodular cho bài toán tóm tắt hình ảnh"*.
 
-### 2.1. Đồ án làm gì
+### 2.1. Bài toán làm gì
 
 - **Bài toán:** từ N ảnh, chọn tập con C với |C| ≤ K sao cho C đại diện, ít trùng lặp và đa dạng. Phát biểu thành bài toán tối đa hàm f(C) chuẩn hóa, đơn điệu, submodular dưới ràng buộc số lượng, giải bằng **Greedy** với bảo đảm f(C_greedy) ≥ (1 − 1/e)·f(C*) ≈ 63% (Nemhauser–Wolsey–Fisher, 1978).
 - **Mô hình 3 tầng:** biểu diễn ảnh → độ tương đồng s_ij → hàm tập f(C).
@@ -29,7 +28,7 @@
   - **MRSC-D:** hàm mục tiêu mới gồm bao phủ bão hòa trên hai kênh (toàn ảnh và SLIC) cộng bao phủ theo cụm thị giác (KMeans). Có chứng minh chuẩn hóa, đơn điệu, submodular qua bổ đề "hàm lõm trên hàm modular".
 - **Thực nghiệm:** ablation 6 cấu hình (R0, B1, P1, A1, A2, P2) trên CIFAR-2000, kiểm chứng thêm trên Oxford và INRIA Holidays.
 
-### 2.2. Kết quả chính của đồ án
+### 2.2. Kết quả chính 
 
 | Giả thuyết | Kết luận |
 |---|---|
@@ -40,12 +39,12 @@
 ### 2.3. Những gì kế thừa và những gì thay đổi
 
 - **Kế thừa:** lõi tối ưu (facility location, bao phủ bão hòa, bao phủ cụm, Greedy với công thức lợi ích biên gia tăng), các bước kiểm tra hợp lệ (7 kiểm tra, trong đó có kiểm tra vét cạn tính submodular), và nguyên tắc đánh giá bằng metric nằm ngoài hàm mục tiêu.
-- **Thay đổi:** bỏ đặc trưng SIFT–BoW và SLIC (đã cũ, chạy trên ảnh CIFAR 32×32), thay bằng đặc trưng học sâu (CLIP/SigLIP); chuyển từ tập ảnh tĩnh sang video. Đây cũng chính là "hướng phát triển" mà đồ án tự nêu ở phần kết luận.
-- **Bài học rút ra từ đồ án:**
+- **Thay đổi:** bỏ đặc trưng SIFT–BoW và SLIC (đã cũ, chạy trên ảnh CIFAR 32×32), thay bằng đặc trưng học sâu (CLIP/SigLIP); chuyển từ tập ảnh tĩnh sang video. Đây cũng chính là "hướng phát triển" mà tác giả tự nêu ở phần kết luận.
+- **Bài học rút ra:**
   - Ở K = 30, chọn ngẫu nhiên (R0) có Rep_ext cao hơn nhiều cấu hình Greedy, nên bắt buộc phải so với baseline đơn giản.
   - Metric GroupCov gắn trực tiếp với thành phần D(C) trong hàm mục tiêu, nên không phải bằng chứng độc lập. Cần metric do người đánh dấu.
   - Dựng ma trận tương đồng là nút thắt chi phí (khoảng 76% thời gian trên CIFAR-2000).
-- Theo tác giả đồ án, giá trị chính của đồ án nằm ở phần nghiên cứu hàm submodular, không nằm ở kết quả thực nghiệm. Điều này khớp với cách kế thừa ở trên: chỉ lấy lõi tối ưu.
+- Theo tác giả, giá trị chính nằm ở phần nghiên cứu hàm submodular, không nằm ở kết quả thực nghiệm. Điều này khớp với cách kế thừa ở trên: chỉ lấy lõi tối ưu.
 
 ## 3. Quá trình chọn đề tài
 
@@ -55,11 +54,11 @@ Các hướng đã cân nhắc và lý do loại:
 |---|---|
 | Phát minh một thuật toán hoàn toàn mới có chứng minh | Tầm luận văn thạc sĩ, nhiều tháng; 2 tuần rất dễ không có gì để demo. Khó bảo đảm "chưa ai làm" |
 | Chỉ so sánh vài thuật toán trong một notebook | Chọn baseline yếu và metric có lợi thì luôn "thắng", không chứng minh được giá trị thực tế |
-| Chọn dữ liệu để gán nhãn cho đội AI | Thực tế doanh nghiệp vẫn gán nhãn bằng người kết hợp YOLO/SAM; đổi mục đích từ "tóm tắt cho người xem" sang "chọn dữ liệu cho máy học", lệch khỏi đồ án |
-| Chọn khung hình để đưa vào video LLM (VideoQA) | Đã có nhiều bài báo làm (AKS, MDP3, AdaRD-Key, bài chọn khung hình bằng submodular cho VideoQA); chọn đều theo thời gian là baseline rất khó thắng |
+| Chọn dữ liệu để gán nhãn cho đội AI | Thực tế doanh nghiệp vẫn gán nhãn bằng người kết hợp YOLO/SAM; đổi mục đích từ "tóm tắt cho người xem" sang "chọn dữ liệu cho máy học", lệch khỏi ý tưởng ban đầu |
+| Chọn khung hình để đưa vào video LLM (VideoQA) | Đã có nhiều bài báo làm (AKS, MDP3, AdaRD-Key, bài chọn khung hình bằng submodular cho VideoQA); chọn đều theo thời gian là baseline rất khó tạo ra khác biệt |
 | Lọc ảnh cho nhiếp ảnh gia, dọn ảnh trùng | Khả thi, nhưng ít chiều sâu và ít ấn tượng hơn |
 
-**Hướng được giữ lại:** tóm tắt video dài thành bảng khung hình cho người xem. Hướng này bám đúng tinh thần đồ án (tóm tắt không giám sát, kết quả để người xem) và có đối thủ thật chạy được trên cùng dữ liệu.
+**Hướng được giữ lại:** tóm tắt video dài thành bảng khung hình cho người xem. Hướng này bám đúng ý tưởng đề ra (tóm tắt không giám sát, kết quả để người xem) và có đối thủ thật chạy được trên cùng dữ liệu.
 
 ## 4. Đề tài đề xuất
 
@@ -89,12 +88,10 @@ Các hướng đã cân nhắc và lý do loại:
 
    - Thành phần đầu (modular): độ liên quan với truy vấn hoặc điểm chất lượng khung (rõ nét, đủ sáng).
    - Thành phần sau: **facility location**, bảo đảm mọi khung trong video đều có một khung đại diện gần nó trong S; hai khung giống nhau chỉ được tính một lần, nên tự động chống trùng.
-   - Độ tương đồng và điểm số phải **không âm** (cosine của CLIP có thể âm, cần cắt về [0, 1]) và **cố định trước khi tối ưu**. Đây là điều kiện để F chuẩn hóa, đơn điệu, submodular, giống yêu cầu trong đồ án.
-   - Mở rộng tùy chọn: thêm bao phủ bão hòa hoặc bao phủ theo cụm từ MRSC-D của đồ án.
+   - Độ tương đồng và điểm số phải **không âm** (cosine của CLIP có thể âm, cần cắt về [0, 1]) và **cố định trước khi tối ưu**. Đây là điều kiện để F chuẩn hóa, đơn điệu, submodular, giống yêu cầu ban đầu.
+   - Mở rộng tùy chọn: thêm bao phủ bão hòa hoặc bao phủ theo cụm từ MRSC-D.
 4. **Tối ưu:** Greedy hoặc Lazy Greedy chọn đúng K khung; có thể dừng sớm khi lợi ích biên quá nhỏ so với F(S).
 5. **Giải thích:** với mỗi khung được chọn, hiển thị phần lợi ích biên đến từ từng thành phần, ví dụ "đại diện cho 37 khung tương tự".
-
-**Lưu ý trung thực:** bảo đảm 63% là so với **giá trị của hàm F**, không phải bảo đảm về chất lượng người xem cảm nhận. Chất lượng thực tế phải đo bằng thực nghiệm (mục 6).
 
 ### 4.4. Hai chế độ chạy
 
@@ -162,7 +159,7 @@ NotebookLM, Gemini, Twelve Labs, Azure AI Video Indexer, Google Cloud Video Inte
 
 ### 6.1. Bộ dữ liệu (dùng để đánh giá, không dùng để huấn luyện)
 
-Phương pháp submodular là không giám sát, không có bước huấn luyện. Các bộ dữ liệu dưới đây có sẵn bản tóm tắt hoặc mốc sự kiện do người đánh dấu, dùng để chấm điểm **sau khi** đã chọn xong (giống cách đồ án dùng nhãn CIFAR).
+Phương pháp submodular là không giám sát, không có bước huấn luyện. Các bộ dữ liệu dưới đây có sẵn bản tóm tắt hoặc mốc sự kiện do người đánh dấu, dùng để chấm điểm **sau khi** đã chọn xong (giống cách tác giả dùng nhãn CIFAR).
 
 | Bộ dữ liệu | Mục đích | Ghi chú |
 |---|---|---|
@@ -179,7 +176,7 @@ Phương pháp submodular là không giám sát, không có bước huấn luy�
 3. PyMovieprint.
 4. Top-k theo độ liên quan (không chống trùng) và MMR (heuristic không có bảo đảm).
 5. Số liệu đã công bố của Prompts to Summaries và các phương pháp ở mục 5.3 (để đặt kết quả cạnh nhau; khi so phải chú ý cùng cách chia dữ liệu).
-6. Chọn ngẫu nhiên (bài học từ đồ án).
+6. Chọn ngẫu nhiên (bài học từ tác giả).
 
 ### 6.3. Thước đo
 
@@ -209,7 +206,7 @@ Phương pháp submodular là không giám sát, không có bước huấn luy�
 ```
 Tóm tắt video bằng tối ưu submodular
 ├── 1. Vấn đề & người dùng
-├── 2. Nghiên cứu (đồ án gốc, bài báo, sản phẩm đối thủ)
+├── 2. Nghiên cứu (bài toán gốc, bài báo, sản phẩm đối thủ)
 ├── 3. Thuật toán (hàm mục tiêu, ràng buộc, Greedy, bảo đảm)
 ├── 4. AI (CLIP/SigLIP, truy vấn, chấm chất lượng, VLM)
 ├── 5. Hệ thống (web, API, thư viện, Docker)
@@ -221,8 +218,8 @@ Tóm tắt video bằng tối ưu submodular
 ### 7.3. Clean code và code quality
 
 - ruff, mypy, pytest + coverage, pre-commit, CI bằng GitHub Actions.
-- **Property-based test** (thư viện Hypothesis) tự kiểm tra hàm mục tiêu đúng là đơn điệu và submodular, giống kiểm tra vét cạn trong đồ án.
-- Kiểm tra chéo với mã nguồn của đồ án: chạy cả hai trên cùng một ma trận tương đồng phải chọn ra cùng một tập.
+- **Property-based test** (thư viện Hypothesis) tự kiểm tra hàm mục tiêu đúng là đơn điệu và submodular, giống kiểm tra vét cạn trong bài toán.
+- Kiểm tra chéo với mã nguồn của bài toán gốc: chạy cả hai trên cùng một ma trận tương đồng phải chọn ra cùng một tập.
 
 ### 7.4. Design patterns và SOLID
 
@@ -253,7 +250,7 @@ SOLID: nguyên lý Liskov (L) có một ví dụ đặc trưng: mọi lớp con 
 |---|---|---|
 | 1 | Mindmap XMind; chạy thử PySceneDetect, FFmpeg trên vài video; tải dữ liệu SumMe, TVSum, ActivityNet Captions | Bảng nghiên cứu đối thủ có bằng chứng |
 | 2 | Khung repo, CI, pre-commit; cắt khung và trích đặc trưng CLIP có cache | Pipeline đặc trưng |
-| 3–4 | Cài lõi: facility location, độ liên quan, Greedy, Lazy Greedy; property test; kiểm tra chéo với mã nguồn đồ án | Lõi thuật toán đã kiểm chứng |
+| 3–4 | Cài lõi: facility location, độ liên quan, Greedy, Lazy Greedy; property test; kiểm tra chéo với mã nguồn gốc | Lõi thuật toán đã kiểm chứng |
 | 5 | Bọc các đối thủ bằng Adapter; dựng khung đánh giá chung | So sánh được trên cùng đầu vào |
 | 6–7 | Chạy đánh giá F1 và tỉ lệ sự kiện bắt được; ablation | Bảng số liệu |
 | 8 | API và web app | Phần mềm dùng được |
@@ -268,15 +265,15 @@ Phạm vi để dành cho sau (không làm trong 2 tuần): xử lý luồng cam
 - **Độ mới hạn chế:** kết hợp độ liên quan với độ đa dạng bằng submodular để chọn khung hình đã có nhiều bài báo. Đóng góp chính của dự án là sản phẩm dùng được, đánh giá so với công cụ thật, và tập trung vào ngách video dài quay liền. Chưa kiểm tra kỹ xem đã có ai kết hợp "điểm LLM + chọn bằng submodular" hay chưa.
 - **Giao thức đánh giá SumMe, TVSum có vấn đề đã biết**, nên không chỉ dựa vào hai bộ này.
 - **Chi phí:** facility location cần ma trận N×N; video rất dài cần làm thưa bằng k láng giềng gần nhất (FAISS).
-- **Mã nguồn đồ án** là code nghiên cứu, có thể khó chạy; không phụ thuộc vào nó, chỉ dùng để đối chiếu.
+- **Mã nguồn bài toán** là code nghiên cứu, có thể khó chạy; không phụ thuộc vào nó, chỉ dùng để đối chiếu.
 
 ## 10. Tài liệu tham khảo
 
-### 10.1. Đồ án gốc
+### 10.1. Báo cáo nghiên cứu
 
-- Hồ Xuân Hùng, *Tối ưu hàm submodular cho bài toán tóm tắt hình ảnh*, Đồ án tốt nghiệp, Khoa Khoa học máy tính, Đại học Phenikaa, 2026. Hướng dẫn: TS. Trần Đình Tân.
+- *Tối ưu hàm submodular cho bài toán tóm tắt hình ảnh* (https://drive.google.com/file/d/1nqSKUgk5LK6IB3POKJwrtmhbpFMg8wem/view?usp=sharing).
 
-### 10.2. Lý thuyết và các công trình nền (trích từ đồ án)
+### 10.2. Lý thuyết và các công trình nền (trích từ báo cáo)
 
 - G. L. Nemhauser, L. A. Wolsey, M. L. Fisher, "An analysis of approximations for maximizing submodular set functions I," *Mathematical Programming*, 1978.
 - A. Krause, D. Golovin, "Submodular function maximization," *Tractability*, Cambridge Univ. Press, 2012.
