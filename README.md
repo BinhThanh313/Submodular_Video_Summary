@@ -17,9 +17,9 @@
 
 ## 2. Điểm xuất phát: tối ưu submodular
 
-Đề tài kế thừa từ đề tài *"Tối ưu hàm submodular cho bài toán tóm tắt hình ảnh"*.
+Đề tài kế thừa một nghiên cứu chưa công bố về "Tối ưu hàm submodular cho bài toán tóm tắt hình ảnh" của một tác giả khác (ẩn danh theo yêu cầu), đã được tác giả cho phép sử dụng.
 
-### 2.1. Bài toán làm gì
+### 2.1. Nghiên cứu gốc làm gì
 
 - **Bài toán:** từ N ảnh, chọn tập con C với |C| ≤ K sao cho C đại diện, ít trùng lặp và đa dạng. Phát biểu thành bài toán tối đa hàm f(C) chuẩn hóa, đơn điệu, submodular dưới ràng buộc số lượng, giải bằng **Greedy** với bảo đảm f(C_greedy) ≥ (1 − 1/e)·f(C*) ≈ 63% (Nemhauser–Wolsey–Fisher, 1978).
 - **Mô hình 3 tầng:** biểu diễn ảnh → độ tương đồng s_ij → hàm tập f(C).
@@ -38,7 +38,7 @@
 
 ### 2.3. Những gì kế thừa và những gì thay đổi
 
-- **Kế thừa:** lõi tối ưu (facility location, bao phủ bão hòa, bao phủ cụm, Greedy với công thức lợi ích biên gia tăng), các bước kiểm tra hợp lệ (7 kiểm tra, trong đó có kiểm tra vét cạn tính submodular), và nguyên tắc đánh giá bằng metric nằm ngoài hàm mục tiêu.
+- **Kế thừa:** lõi tối ưu (facility location, bao phủ bão hòa, bao phủ cụm, Greedy với công thức lợi ích biên gia tăng), các bước kiểm tra hợp lệ (theo báo cáo gồm 7 kiểm tra, trong đó có kiểm tra vét cạn tính submodular), và nguyên tắc đánh giá bằng metric nằm ngoài hàm mục tiêu. Do bản mã nguồn cuối cùng hiện không truy cập được, lõi sẽ được cài lại theo công thức trong báo cáo.
 - **Thay đổi:** bỏ đặc trưng SIFT–BoW và SLIC (đã cũ, chạy trên ảnh CIFAR 32×32), thay bằng đặc trưng học sâu (CLIP/SigLIP); chuyển từ tập ảnh tĩnh sang video. Đây cũng chính là "hướng phát triển" mà tác giả tự nêu ở phần kết luận.
 - **Bài học rút ra:**
   - Ở K = 30, chọn ngẫu nhiên (R0) có Rep_ext cao hơn nhiều cấu hình Greedy, nên bắt buộc phải so với baseline đơn giản.
@@ -88,7 +88,7 @@ Các hướng đã cân nhắc và lý do loại:
 
    - Thành phần đầu (modular): độ liên quan với truy vấn hoặc điểm chất lượng khung (rõ nét, đủ sáng).
    - Thành phần sau: **facility location**, bảo đảm mọi khung trong video đều có một khung đại diện gần nó trong S; hai khung giống nhau chỉ được tính một lần, nên tự động chống trùng.
-   - Độ tương đồng và điểm số phải **không âm** (cosine của CLIP có thể âm, cần cắt về [0, 1]) và **cố định trước khi tối ưu**. Đây là điều kiện để F chuẩn hóa, đơn điệu, submodular, giống yêu cầu ban đầu.
+   - Độ tương đồng và điểm số phải **không âm** (cosine của CLIP có thể âm, cần cắt về [0, 1]) và **cố định trước khi tối ưu**. Đây là điều kiện để F chuẩn hóa, đơn điệu, submodular, giống điều kiện trong nghiên cứu gốc.
    - Mở rộng tùy chọn: thêm bao phủ bão hòa hoặc bao phủ theo cụm từ MRSC-D.
 4. **Tối ưu:** Greedy hoặc Lazy Greedy chọn đúng K khung; có thể dừng sớm khi lợi ích biên quá nhỏ so với F(S).
 5. **Giải thích:** với mỗi khung được chọn, hiển thị phần lợi ích biên đến từ từng thành phần, ví dụ "đại diện cho 37 khung tương tự".
@@ -176,7 +176,7 @@ Phương pháp submodular là không giám sát, không có bước huấn luy�
 3. PyMovieprint.
 4. Top-k theo độ liên quan (không chống trùng) và MMR (heuristic không có bảo đảm).
 5. Số liệu đã công bố của Prompts to Summaries và các phương pháp ở mục 5.3 (để đặt kết quả cạnh nhau; khi so phải chú ý cùng cách chia dữ liệu).
-6. Chọn ngẫu nhiên (bài học từ tác giả).
+6. Chọn ngẫu nhiên (bài học từ nghiên cứu gốc: ở K = 30, chọn ngẫu nhiên từng vượt nhiều cấu hình Greedy).
 
 ### 6.3. Thước đo
 
@@ -218,8 +218,9 @@ Tóm tắt video bằng tối ưu submodular
 ### 7.3. Clean code và code quality
 
 - ruff, mypy, pytest + coverage, pre-commit, CI bằng GitHub Actions.
-- **Property-based test** (thư viện Hypothesis) tự kiểm tra hàm mục tiêu đúng là đơn điệu và submodular, giống kiểm tra vét cạn trong bài toán.
+- **Property-based test** (thư viện Hypothesis) tự kiểm tra hàm mục tiêu đúng là đơn điệu và submodular, giống kiểm tra vét cạn trong nghiên cứu gốc.
 - Kiểm tra chéo với mã nguồn của bài toán gốc: chạy cả hai trên cùng một ma trận tương đồng phải chọn ra cùng một tập.
+- Kiểm tra lợi ích biên tính theo công thức gia tăng khớp với hiệu hai giá trị hàm f(S ∪ {x}) − f(S), và so kết quả Greedy với nghiệm vét cạn trên tập nhỏ.
 
 ### 7.4. Design patterns và SOLID
 
@@ -250,7 +251,7 @@ SOLID: nguyên lý Liskov (L) có một ví dụ đặc trưng: mọi lớp con 
 |---|---|---|
 | 1 | Mindmap XMind; chạy thử PySceneDetect, FFmpeg trên vài video; tải dữ liệu SumMe, TVSum, ActivityNet Captions | Bảng nghiên cứu đối thủ có bằng chứng |
 | 2 | Khung repo, CI, pre-commit; cắt khung và trích đặc trưng CLIP có cache | Pipeline đặc trưng |
-| 3–4 | Cài lõi: facility location, độ liên quan, Greedy, Lazy Greedy; property test; kiểm tra chéo với mã nguồn gốc | Lõi thuật toán đã kiểm chứng |
+| 3–4 | Cài lõi theo công thức trong báo cáo: facility location, độ liên quan, Greedy, Lazy Greedy; property test; so với nghiệm vét cạn trên tập nhỏ | Lõi thuật toán đã kiểm chứng |
 | 5 | Bọc các đối thủ bằng Adapter; dựng khung đánh giá chung | So sánh được trên cùng đầu vào |
 | 6–7 | Chạy đánh giá F1 và tỉ lệ sự kiện bắt được; ablation | Bảng số liệu |
 | 8 | API và web app | Phần mềm dùng được |
@@ -265,13 +266,13 @@ Phạm vi để dành cho sau (không làm trong 2 tuần): xử lý luồng cam
 - **Độ mới hạn chế:** kết hợp độ liên quan với độ đa dạng bằng submodular để chọn khung hình đã có nhiều bài báo. Đóng góp chính của dự án là sản phẩm dùng được, đánh giá so với công cụ thật, và tập trung vào ngách video dài quay liền. Chưa kiểm tra kỹ xem đã có ai kết hợp "điểm LLM + chọn bằng submodular" hay chưa.
 - **Giao thức đánh giá SumMe, TVSum có vấn đề đã biết**, nên không chỉ dựa vào hai bộ này.
 - **Chi phí:** facility location cần ma trận N×N; video rất dài cần làm thưa bằng k láng giềng gần nhất (FAISS).
-- **Mã nguồn bài toán** là code nghiên cứu, có thể khó chạy; không phụ thuộc vào nó, chỉ dùng để đối chiếu.
+- **Mã nguồn gốc** Dự án không phụ thuộc vào mã nguồn này: lõi được cài lại theo công thức và tự kiểm chứng bằng test.
 
 ## 10. Tài liệu tham khảo
 
 ### 10.1. Báo cáo nghiên cứu
 
-- *Tối ưu hàm submodular cho bài toán tóm tắt hình ảnh* (https://drive.google.com/file/d/1nqSKUgk5LK6IB3POKJwrtmhbpFMg8wem/view?usp=sharing).
+- *Tối ưu hàm submodular cho bài toán tóm tắt hình ảnh, báo cáo nghiên cứu chưa công bố (đã lược bỏ thông tin cá nhân của tác giả theo yêu cầu).* (https://drive.google.com/file/d/1nqSKUgk5LK6IB3POKJwrtmhbpFMg8wem/view?usp=sharing).
 
 ### 10.2. Lý thuyết và các công trình nền (trích từ báo cáo)
 
