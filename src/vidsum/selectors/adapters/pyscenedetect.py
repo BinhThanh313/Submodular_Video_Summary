@@ -29,4 +29,4 @@ class PySceneDetectSelector:
             )
         except (OSError, scenedetect.VideoOpenFailure) as error:
             raise VideoDecodeError(f"Không đọc được {path}, hãy kiểm tra codec video") from error
-        return [(start.get_seconds() + end.get_seconds()) / 2 for start, end in scenes]
+        return [(start.seconds + end.seconds) / 2 for start, end in scenes]

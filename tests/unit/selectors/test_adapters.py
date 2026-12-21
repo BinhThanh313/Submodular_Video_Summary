@@ -131,8 +131,8 @@ def test_missing_metadata_is_not_treated_as_zero_thumbnails(video: VideoFrames) 
 def test_scene_midpoints_are_mapped_in_seconds(video: VideoFrames) -> None:
     api = Mock()
     start, end = Mock(), Mock()
-    start.get_seconds.return_value = 2.0
-    end.get_seconds.return_value = 8.0
+    start.seconds = 2.0
+    end.seconds = 8.0
     api.detect.return_value = [(start, end)]
     with patch.dict(sys.modules, {"scenedetect": api}):
         assert PySceneDetectSelector().select(video, 1).indices == (5,)
@@ -170,6 +170,46 @@ def test_real_ffmpeg_detects_hard_cut(tmp_path: Path) -> None:
     source = VideoFrames(str(path), tuple(Frame(i, i / 10) for i in range(20)))
     assert FFmpegSelector().select(source, 1).indices == (10,)
     assert FFmpegSelector(mode="keyframe").select(source, 1).indices == (0,)
+
+
+@pytest.mark.slow
+def test_real_pyscenedetect_detects_scene_midpoints(tmp_path: Path) -> None:
+    import numpy as np
+
+    cv2 = pytest.importorskip("cv2")
+    pytest.importorskip("scenedetect")
+
+    path = tmp_path / "hai cảnh.avi"
+    writer = cv2.VideoWriter(str(path), cv2.VideoWriter_fourcc(*"FFV1"), 10, (64, 48))
+    try:
+        assert writer.isOpened()
+        black = np.zeros((48, 64, 3), dtype=np.uint8)
+        white = np.full((48, 64, 3), 255, dtype=np.uint8)
+        for _ in range(10):
+            writer.write(black)
+        for _ in range(10):
+            writer.write(white)
+    finally:
+        writer.release()
+
+    source = VideoFrames(str(path), tuple(Frame(i, i / 10) for i in range(20)))
+    selection = PySceneDetectSelector().select(source, 2)
+    assert selection.method == "pyscenedetect"
+    assert len(selection.indices) == 2
+    assert len(set(selection.indices)) == 2
+    low, high = sorted(selection.indices)
+    assert 0 <= low <= 9
+    assert 10 <= high <= 19
+
+    surplus = PySceneDetectSelector().select(source, 30)
+    assert len(surplus.indices) == 20
+    assert len(set(surplus.indices)) == 20
+
+    bad_path = tmp_path / "bad.avi"
+    bad_path.write_bytes(b"not-a-video")
+    bad_source = VideoFrames(str(bad_path), (Frame(0, 0.0),))
+    with pytest.raises(VideoDecodeError, match=r"bad\.avi"):
+        PySceneDetectSelector().select(bad_source, 1)
 
 
 def test_movieprint_reads_cli_metadata_and_cleans_output(
