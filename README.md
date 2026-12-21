@@ -4,7 +4,7 @@ Mục tiêu trong 2 tuần là chọn K khung hình đại diện bằng tối �
 
 **Bối cảnh** — Đây là dự án thực tập cá nhân nhằm nghiên cứu và so sánh các phương pháp tóm tắt video dài, không phục vụ mục đích thương mại. Dữ liệu benchmark chỉ dùng nội bộ và không được phân phối lại.
 
-**Trạng thái** — Đã có lõi chọn khung, kiểm thử thuật toán và schema cơ sở dữ liệu. Pipeline xử lý video từ đầu đến cuối đang được phát triển.
+**Trạng thái** — Đã có lõi chọn khung, kiểm thử thuật toán, schema cơ sở dữ liệu và pipeline tóm tắt video cục bộ bằng Python.
 
 ---
 
@@ -16,6 +16,42 @@ Dùng Python 3.12 và uv. Từ thư mục gốc của repo, cài các gói phát
 uv sync --locked --group dev --extra server
 uv run pytest -m "not slow"
 ```
+
+### Tóm tắt video và xuất mốc thời gian (US-17)
+
+Cài bằng `uv sync --locked --extra video --extra features`. Chạy ví dụ trong môi trường
+vừa cài. Lần đầu có thể cần tải trọng số. Đổi đường dẫn video cho phù hợp.
+
+```python
+import json
+from pathlib import Path
+from vidsum import summarize_with_timestamps
+
+video = Path("data/video.mp4")
+result = summarize_with_timestamps(str(video), k=20)
+rows = [
+    {"index": frame.index, "timestamp_s": frame.timestamp, "rank": rank, "gain": gain}
+    for rank, (frame, gain) in enumerate(
+        zip(result.frames, result.selection.gains, strict=True), start=1
+    )
+]
+rows.sort(key=lambda row: row["timestamp_s"])
+output = video.with_name("selection.json")
+output.write_text(json.dumps({"video": video.name, "frames": rows}, indent=2), encoding="utf-8")
+```
+
+`summarize(path, k, query)` vẫn trả `Selection`. Trong API mới, `result.frames` theo
+thứ tự chọn. Dùng `frame.timestamp` (giây) từ sampler hoặc cache vì chỉ số mẫu
+có thể lệch mốc thời gian, kể cả khi biết tốc độ lấy mẫu yêu cầu.
+
+Giá trị mặc định nằm trong [PipelineSettings](src/vidsum/settings.py), được
+`Settings` kế thừa. Mỗi lần tóm tắt đọc biến môi trường trước rồi đến `.env`
+trong thư mục chạy. Dùng `VIDSUM_SAMPLE_FPS` (> 0), `VIDSUM_QUERY_WEIGHT` (0 đến 1)
+và `VIDSUM_CACHE_DIR` để điều chỉnh lấy mẫu, trọng số truy vấn và nơi lưu cache.
+Khi đổi mô hình, đặt đồng thời `VIDSUM_FEATURE_BACKEND`, `VIDSUM_MODEL_NAME` và
+`VIDSUM_PRETRAINED`, ví dụ `siglip`, `ViT-B-16-SigLIP` và `webli`.
+
+### Thử API với PostgreSQL
 
 Để thử API với PostgreSQL, bật Docker Compose và chạy các lệnh sau trên máy phát triển. Cấu hình mặc định dùng cổng 5432 và thông tin đăng nhập mẫu trong [.env.example](.env.example).
 

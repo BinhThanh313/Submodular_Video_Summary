@@ -148,6 +148,10 @@ trong `tmp_path`, dùng `pytest.importorskip("cv2")`).
    đến lựa chọn. Truy vấn trắng tương đương bỏ trống.
 3. **Cho** k âm hoặc đường dẫn sai, **khi** gọi API, **thì** lần lượt báo `ValueError`
    hoặc `VideoDecodeError`. Với k bằng 0, trả kết quả rỗng mà không tải mô hình.
+4. **Cho** tốc độ lấy mẫu khác 1 fps, **khi** gọi `summarize_with_timestamps`,
+   **thì** từng khung có mốc giây gốc theo thứ tự chọn, kể cả khi đọc lại từ cache.
+5. **Cho** cấu hình `VIDSUM_*`, **khi** gọi API Python, **thì** pipeline áp dụng
+   tốc độ lấy mẫu, mô hình, thư mục cache và trọng số truy vấn từ cấu hình.
 
 **Test tương ứng:** `tests/unit/test_summarize.py`
 
