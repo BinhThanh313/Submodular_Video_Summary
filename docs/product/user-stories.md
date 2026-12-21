@@ -44,8 +44,8 @@ Trạng thái: `todo` / `doing` / `done` / `cut`.
 
 | ID | Story | Ưu tiên | Ngày | Trạng thái |
 |---|---|---|---|---|
-| US-12 | Là đội tích hợp, tôi tải video lên qua API và nhận `video_id` | Must | 8 | doing (API có test trên SQLite; chưa thử compose) |
-| US-13 | Là đội tích hợp, tôi tạo job tóm tắt (K, truy vấn) và lấy kết quả khi xong | Must | 8 | doing (job có test với hàng đợi giả; chưa thử Postgres/Redis) |
+| US-12 | Là đội tích hợp, tôi tải video lên qua API và nhận `video_id` | Must | 8 | done |
+| US-13 | Là đội tích hợp, tôi tạo job tóm tắt (K, truy vấn) và lấy kết quả khi xong | Must | 8 | done |
 | US-14 | Là người dùng web, tôi tải video lên, chọn K, gõ truy vấn và xem bảng khung hình | Must | 8 | todo |
 | US-15 | Là người dùng, tôi xem tiến độ xử lý theo thời gian thực | Should | 8 | todo |
 | US-16 | Là người dùng, tôi tải kết quả về (ảnh dạng zip, hoặc JSON mốc thời gian) | Should | 8 | todo |
@@ -65,7 +65,7 @@ Trạng thái: `todo` / `doing` / `done` / `cut`.
 
 | ID | Story | Ưu tiên | Ngày | Trạng thái |
 |---|---|---|---|---|
-| US-23 | Là người mới, tôi dựng toàn hệ thống bằng `docker compose up` | Must | 9 | doing (compose xong, chưa có pipeline) |
+| US-23 | Là người mới, tôi dựng toàn hệ thống bằng `docker compose up` | Must | 9 | done (job đầu tiên mất vài phút vì tải trọng số CLIP) |
 | US-24 | Là mentor, tôi xem demo trọn luồng trên một video camera dài thật | Must | 10 | todo |
 
 ## Chi tiết
@@ -190,7 +190,7 @@ thế cho tiến trình, kèm một test tích hợp `@pytest.mark.slow` chạy 
 
 ### US-12. Tải video lên qua API và nhận `video_id`
 
-**Ưu tiên:** Must | **Ngày:** 8 | **Trạng thái:** doing
+**Ưu tiên:** Must | **Ngày:** 8 | **Trạng thái:** done
 
 **Tiêu chí chấp nhận**
 1. **Cho** file video hợp lệ, **khi** `POST /v1/videos` (multipart), **thì** trả 201 `{video_id}`; file nằm
@@ -209,7 +209,7 @@ thế cho tiến trình, kèm một test tích hợp `@pytest.mark.slow` chạy 
 
 ### US-13. Tạo job tóm tắt (K, truy vấn) và lấy kết quả khi xong
 
-**Ưu tiên:** Must | **Ngày:** 8 | **Trạng thái:** doing
+**Ưu tiên:** Must | **Ngày:** 8 | **Trạng thái:** done
 
 **Hợp đồng:** hàng đợi là Protocol nhỏ `JobQueue.enqueue(job_id)` được tiêm vào `create_app`
 (bản arq cho chạy thật, bản giả cho test). Worker gọi `vidsum.pipeline.summarize_video(path, k=, query=,
