@@ -1,39 +1,52 @@
-# Một Dockerfile, hai target: `api` (nhẹ) và `worker` (thêm ffmpeg, opencv, torch bản CPU: docs/adr/0003).
-FROM python:3.12-slim AS base
+# syntax=docker/dockerfile:1.7
+# Một Dockerfile multi-stage, hai target: `api` (nhẹ) và `worker` (thêm ffmpeg, opencv, torch CPU: docs/adr/0003).
 
-COPY --from=ghcr.io/astral-sh/uv:0.5 /uv /uvx /bin/
+FROM python:3.12-slim AS uv-builder
+COPY --from=ghcr.io/astral-sh/uv:0.5 /uv /bin/uv
 ENV UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy \
-    UV_PROJECT_ENVIRONMENT=/opt/venv \
-    PATH="/opt/venv/bin:$PATH" \
-    PYTHONUNBUFFERED=1
-
+    UV_PROJECT_ENVIRONMENT=/opt/venv
 WORKDIR /app
-
-# Cài dependency trước (cache layer), rồi mới copy mã nguồn.
 COPY pyproject.toml uv.lock README.md ./
-RUN uv sync --frozen --no-dev --no-install-project --extra server
 
+# ---------- Builder: API ----------
+FROM uv-builder AS api-builder
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv sync --frozen --no-dev --no-install-project --extra server
 COPY src ./src
-COPY alembic.ini ./
-COPY migrations ./migrations
-RUN uv sync --frozen --no-dev --extra server
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv sync --frozen --no-dev --no-editable --extra server
 
+# ---------- Builder: Worker ----------
+FROM uv-builder AS worker-builder
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv sync --frozen --no-dev --no-install-project --extra server --extra pipeline
+COPY src ./src
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv sync --frozen --no-dev --no-editable --extra server --extra pipeline
+
+# ---------- Runtime chung ----------
+FROM python:3.12-slim AS runtime-base
+ENV PATH="/opt/venv/bin:$PATH" \
+    PYTHONUNBUFFERED=1
+WORKDIR /app
 RUN useradd --create-home --uid 1000 app
-USER app
 
 # ---------- API ----------
-FROM base AS api
+FROM runtime-base AS api
+COPY --from=api-builder /opt/venv /opt/venv
+COPY alembic.ini ./
+COPY migrations ./migrations
+USER app
 EXPOSE 8000
 CMD ["uvicorn", "vidsum.api.main:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000"]
 
 # ---------- Worker ----------
-FROM base AS worker
-USER root
+FROM runtime-base AS worker
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ffmpeg \
     && rm -rf /var/lib/apt/lists/*
-RUN uv sync --frozen --no-dev --extra server --extra pipeline
+COPY --from=worker-builder /opt/venv /opt/venv
 # Thư mục ghi được cho app: cache đặc trưng và trọng số HuggingFace (compose gắn volume lên đây).
 ENV VIDSUM_CACHE_DIR=/var/cache/vidsum/features \
     HF_HOME=/var/cache/huggingface
