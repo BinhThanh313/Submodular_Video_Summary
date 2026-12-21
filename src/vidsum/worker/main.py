@@ -5,6 +5,7 @@ Chạy: `arq vidsum.worker.main.WorkerSettings`.
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import tempfile
 import time
@@ -18,19 +19,12 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from vidsum.pipeline import summarize_video
 from vidsum.settings import Settings, get_settings
-from vidsum.storage.blob import BlobStore, LocalBlobStore, S3BlobStore, video_blob_key
+from vidsum.storage.blob import BlobStore, build_blob_store, video_blob_key
 from vidsum.storage.db import make_engine, make_session_factory
 from vidsum.storage.models import JobStatus, SummaryFrame
 from vidsum.storage.repositories import JobRepository, VideoRepository
 
 logger = logging.getLogger(__name__)
-
-
-def build_blob_store(settings: Settings) -> BlobStore:
-    """Tạo `BlobStore` theo cấu hình: S3/MinIO nếu đủ khóa, ngược lại dùng đĩa cục bộ."""
-    if settings.s3_access_key is not None and settings.s3_secret_key is not None:
-        return S3BlobStore.from_settings(settings)
-    return LocalBlobStore(settings.cache_dir.parent / "blobs")
 
 
 def _mark_job_failed(session_factory: sessionmaker[Session], job_id: uuid.UUID, error: str) -> None:
@@ -157,7 +151,9 @@ async def summarize_job(ctx: dict[str, Any], job_id: str) -> None:
         session_factory = make_session_factory(created_engine)
     blob_store: BlobStore = ctx.get("blob_store") or build_blob_store(settings)
     try:
-        run_summarize_job(
+        # Pipeline nặng CPU: chạy ở luồng riêng để vòng lặp arq còn gửi heartbeat.
+        await asyncio.to_thread(
+            run_summarize_job,
             parsed_id,
             session_factory=session_factory,
             blob_store=blob_store,

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import threading
 import uuid
 from dataclasses import dataclass
 from pathlib import Path
@@ -201,3 +202,23 @@ def test_worker_ignores_unknown_job_id(env: _WorkerEnv) -> None:
         asyncio.run(summarize_job(ctx, str(uuid.uuid4())))
     finally:
         engine.dispose()
+
+
+def test_summarize_job_runs_pipeline_off_the_event_loop_thread() -> None:
+    """Pipeline nặng CPU phải chạy ở luồng khác để arq còn gửi heartbeat."""
+    seen: dict[str, int] = {}
+
+    def fake_run(*_args: Any, **_kwargs: Any) -> None:
+        seen["worker_thread"] = threading.get_ident()
+
+    async def scenario() -> int:
+        with patch("vidsum.worker.main.run_summarize_job", fake_run):
+            await summarize_job(
+                {"session_factory": object(), "blob_store": object(), "settings": Settings()},
+                str(uuid.uuid4()),
+            )
+        return threading.get_ident()
+
+    loop_thread = asyncio.run(scenario())
+
+    assert seen["worker_thread"] != loop_thread

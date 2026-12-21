@@ -31,11 +31,10 @@ from vidsum.api.schemas import (
     VideoUploadResponse,
 )
 from vidsum.settings import Settings, get_settings
-from vidsum.storage.blob import BlobStore, video_blob_key
+from vidsum.storage.blob import BlobStore, build_blob_store, video_blob_key
 from vidsum.storage.db import make_engine, make_session_factory
 from vidsum.storage.models import Job, JobStatus
 from vidsum.storage.repositories import JobRepository, JobSpec, VideoRepository
-from vidsum.worker.main import build_blob_store
 from vidsum.worker.queue import ArqJobQueue, JobQueue
 
 _ALLOWED_EXTENSIONS = frozenset({".mp4", ".mkv", ".avi", ".mov"})

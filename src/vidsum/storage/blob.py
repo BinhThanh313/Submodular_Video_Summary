@@ -123,3 +123,10 @@ class S3BlobStore:
     def download_file(self, key: str, dest: Path) -> None:
         dest.parent.mkdir(parents=True, exist_ok=True)
         self._client.download_file(self._bucket, _check_key(key), str(dest))
+
+
+def build_blob_store(settings: Settings) -> BlobStore:
+    """Tạo `BlobStore` theo cấu hình: S3/MinIO nếu đủ khóa, ngược lại dùng đĩa cục bộ."""
+    if settings.s3_access_key is not None and settings.s3_secret_key is not None:
+        return S3BlobStore.from_settings(settings)
+    return LocalBlobStore(settings.cache_dir.parent / "blobs")

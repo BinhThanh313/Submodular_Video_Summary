@@ -1,13 +1,9 @@
-"""Hàng đợi job và tác vụ nền xử lý video (US-13)."""
+"""Hàng đợi job và tác vụ nền xử lý video (US-13).
 
-from vidsum.worker.main import build_blob_store, run_summarize_job, summarize_job
+Cố ý không import `vidsum.worker.main` ở đây: module đó nạp pipeline (cv2), mà API chỉ cần
+`vidsum.worker.queue` và không được kéo theo thư viện xử lý video.
+"""
+
 from vidsum.worker.queue import SUMMARIZE_JOB_NAME, ArqJobQueue, JobQueue
 
-__all__ = [
-    "SUMMARIZE_JOB_NAME",
-    "ArqJobQueue",
-    "JobQueue",
-    "build_blob_store",
-    "run_summarize_job",
-    "summarize_job",
-]
+__all__ = ["SUMMARIZE_JOB_NAME", "ArqJobQueue", "JobQueue"]
