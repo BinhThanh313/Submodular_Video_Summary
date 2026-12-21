@@ -1,10 +1,15 @@
 from __future__ import annotations
 
+import sys
+from pathlib import Path
+from unittest.mock import Mock
+
 import numpy as np
 import pytest
 
 from vidsum.domain import Frame, VideoFrames
 from vidsum.selectors import FrameSelector, RandomSelector, SubmodularSelector, UniformSelector
+from vidsum.selectors.adapters import FFmpegSelector, PyMoviePrintSelector, PySceneDetectSelector
 
 
 def make_video(n: int, with_features: bool = True) -> VideoFrames:
@@ -14,14 +19,38 @@ def make_video(n: int, with_features: bool = True) -> VideoFrames:
     return VideoFrames("synthetic", frames, feats)
 
 
-SELECTORS: list[FrameSelector] = [UniformSelector(), RandomSelector(seed=1), SubmodularSelector()]
+SELECTORS: list[FrameSelector] = [
+    UniformSelector(),
+    RandomSelector(seed=1),
+    SubmodularSelector(),
+    FFmpegSelector(),
+    FFmpegSelector(mode="keyframe"),
+    PySceneDetectSelector(),
+    PyMoviePrintSelector(),
+]
+
+
+def _run_external(args: list[str], **kwargs: object) -> Mock:
+    if "--save_metadata_json" in args:
+        (Path(args[3]) / "output.json").write_text('{"thumbnails":[]}', encoding="utf-8")
+    return Mock(stderr="")
 
 
 @pytest.mark.parametrize("selector", SELECTORS, ids=lambda s: s.name)
-@pytest.mark.parametrize(("n", "k"), [(50, 10), (5, 10), (10, 0)])
-def test_selector_contract(selector: FrameSelector, n: int, k: int) -> None:
+@pytest.mark.parametrize(("n", "k"), [(50, 10), (5, 10), (10, 0), (0, 3), (1, 1)])
+def test_selector_contract(
+    selector: FrameSelector, n: int, k: int, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """Mọi FrameSelector phải trả về đúng min(k, N) khung, không trùng, trong phạm vi."""
+    monkeypatch.chdir(tmp_path)
+    Path("synthetic").touch()
+    monkeypatch.setattr("shutil.which", lambda name: __file__)
+    monkeypatch.setattr("subprocess.run", _run_external)
+    api = Mock()
+    api.detect.return_value = []
+    monkeypatch.setitem(sys.modules, "scenedetect", api)
     selection = selector.select(make_video(n), k)
+    assert len(set(selection.indices)) == len(selection.indices)
     assert len(selection.indices) == min(k, n)
     assert all(0 <= i < n for i in selection.indices)
     assert selection.method == selector.name
