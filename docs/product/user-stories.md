@@ -24,8 +24,8 @@ Trạng thái: `todo` / `doing` / `done` / `cut`.
 
 | ID | Story | Ưu tiên | Ngày | Trạng thái |
 |---|---|---|---|---|
-| US-03 | Là người xem, tôi nhận đúng K khung phủ toàn bộ nội dung video, không có hai khung gần như giống nhau | Must | 3–4 | doing (lõi xong, chưa nối pipeline) |
-| US-04 | Là người xem, tôi gõ truy vấn bằng chữ (ví dụ "xe tải") để ưu tiên các khung liên quan | Should | 4 | todo |
+| US-03 | Là người xem, tôi nhận đúng K khung phủ toàn bộ nội dung video, không có hai khung gần như giống nhau | Must | 3–4 | doing (đã nối pipeline, chưa đánh giá khung gần trùng) |
+| US-04 | Là người xem, tôi gõ truy vấn bằng chữ (ví dụ "xe tải") để ưu tiên các khung liên quan | Should | 4 | doing (đã hỗ trợ qua Python) |
 | US-05 | Là người xem, tôi thấy vì sao mỗi khung được chọn (ví dụ "đại diện cho 37 khung tương tự") | Should | 4, 8 | todo |
 | US-06 | Là người xem, tôi được ưu tiên khung rõ nét, đủ sáng thay vì khung mờ | Could | 9 | todo |
 
@@ -49,7 +49,7 @@ Trạng thái: `todo` / `doing` / `done` / `cut`.
 | US-14 | Là người dùng web, tôi tải video lên, chọn K, gõ truy vấn và xem bảng khung hình | Must | 8 | todo |
 | US-15 | Là người dùng, tôi xem tiến độ xử lý theo thời gian thực | Should | 8 | todo |
 | US-16 | Là người dùng, tôi tải kết quả về (ảnh dạng zip, hoặc JSON mốc thời gian) | Should | 8 | todo |
-| US-17 | Là lập trình viên Python, tôi gọi `vidsum.summarize(path, k, query)` không cần chạy server | Must | 8 | todo |
+| US-17 | Là lập trình viên Python, tôi gọi `vidsum.summarize(path, k, query)` không cần chạy server | Must | 8 | done |
 | US-18 | Là quản trị, tôi cấp API key để giới hạn ai được gọi API | Should | 8 | todo |
 | US-19 | Là người dùng, tôi chạy lại cùng video với K hoặc truy vấn khác và nhận kết quả trong vài giây | Should | 8 | todo |
 | US-20 | Là người dùng dòng lệnh, tôi chạy `vidsum video.mp4 -k 20` | Could | 9 | todo |
@@ -136,6 +136,20 @@ trong `tmp_path`, dùng `pytest.importorskip("cv2")`).
 
 **Test tương ứng:** `tests/unit/features/test_featurizer.py`, `test_cache.py`, `test_factory.py`
 (extractor giả trả vector xác định, sampler giả); `tests/integration/test_clip_extractor.py` (slow).
+
+### US-17. Tóm tắt video bằng Python trên máy cục bộ
+
+**Ưu tiên:** Must | **Ngày:** 8 | **Trạng thái:** done
+
+**Tiêu chí chấp nhận**
+1. **Cho** video hợp lệ có N khung mẫu, **khi** gọi `summarize(path, k)` không cần server,
+   **thì** nhận `Selection` gồm min(k, N) chỉ số khác nhau cùng lợi ích biên theo thứ tự chọn.
+2. **Cho** truy vấn chữ, **khi** gọi cùng API, **thì** điểm CLIP của truy vấn ảnh hưởng
+   đến lựa chọn. Truy vấn trắng tương đương bỏ trống.
+3. **Cho** k âm hoặc đường dẫn sai, **khi** gọi API, **thì** lần lượt báo `ValueError`
+   hoặc `VideoDecodeError`. Với k bằng 0, trả kết quả rỗng mà không tải mô hình.
+
+**Test tương ứng:** `tests/unit/test_summarize.py`
 
 ## Mẫu
 
