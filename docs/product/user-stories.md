@@ -18,7 +18,7 @@ Trạng thái: `todo` / `doing` / `done` / `cut`.
 | ID | Story | Ưu tiên | Ngày | Trạng thái |
 |---|---|---|---|---|
 | US-01 | Là hệ thống, tôi lấy mẫu video thành N khung theo fps cấu hình được, kèm mốc thời gian | Must | 2 | done |
-| US-02 | Là hệ thống, tôi trích đặc trưng CLIP cho N khung và cache theo (hash video, model, fps) để chạy lại không phải trích lại | Must | 2 | doing (tiêu chí 1–7 xong; tiêu chí 8 chờ chạy với weights thật) |
+| US-02 | Là hệ thống, tôi trích đặc trưng CLIP cho N khung và cache theo (hash video, model, fps) để chạy lại không phải trích lại | Must | 2 | done |
 
 ### E2. Lõi chọn khung
 
@@ -104,7 +104,7 @@ trong `tmp_path`, dùng `pytest.importorskip("cv2")`).
 
 ### US-02. Trích đặc trưng CLIP cho N khung, cache theo (hash video, model, fps)
 
-**Ưu tiên:** Must | **Ngày:** 2 | **Trạng thái:** doing
+**Ưu tiên:** Must | **Ngày:** 2 | **Trạng thái:** done
 
 **Hợp đồng chung với US-01:** `vidsum.features.base.FrameFeaturizer` (đã có trong code). Story này
 **không import** cài đặt của US-01, chỉ dùng Protocol `FrameSampler`; test dùng sampler giả.
