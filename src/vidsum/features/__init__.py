@@ -1,11 +1,21 @@
-"""Trích đặc trưng học sâu.
-
-TODO (ngày 2):
-- clip.py, siglip.py : cài FeatureExtractor bằng open_clip (extra `features`).
-- factory.py         : Factory tạo extractor theo configs/*.yaml.
-- cache.py           : Decorator CachedExtractor lưu đặc trưng vào data/cache/.
-"""
+"""Trích đặc trưng học sâu (CLIP, SigLIP), ghép lấy mẫu theo batch và cache trên đĩa."""
 
 from vidsum.features.base import FeatureExtractor, FrameFeaturizer
+from vidsum.features.cache import DEFAULT_CACHE_DIR, CachedFeaturizer
+from vidsum.features.clip import ClipExtractor
+from vidsum.features.factory import SUPPORTED_EXTRACTORS, build_extractor
+from vidsum.features.featurizer import DEFAULT_BATCH_SIZE, ExtractorFeaturizer
+from vidsum.features.siglip import SiglipExtractor
 
-__all__ = ["FeatureExtractor", "FrameFeaturizer"]
+__all__ = [
+    "DEFAULT_BATCH_SIZE",
+    "DEFAULT_CACHE_DIR",
+    "SUPPORTED_EXTRACTORS",
+    "CachedFeaturizer",
+    "ClipExtractor",
+    "ExtractorFeaturizer",
+    "FeatureExtractor",
+    "FrameFeaturizer",
+    "SiglipExtractor",
+    "build_extractor",
+]
