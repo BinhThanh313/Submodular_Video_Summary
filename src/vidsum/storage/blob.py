@@ -5,6 +5,8 @@ S3BlobStore chạy với MinIO (docker compose) hoặc AWS S3; LocalBlobStore ch
 
 from __future__ import annotations
 
+import re
+import shutil
 from pathlib import Path
 from typing import TYPE_CHECKING, Protocol
 
@@ -14,6 +16,9 @@ if TYPE_CHECKING:
     from mypy_boto3_s3 import S3Client
 
     from vidsum.settings import Settings
+
+_SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
+_SAFE_SUFFIX_RE = re.compile(r"^\.[A-Za-z0-9]{1,10}$")
 
 
 class BlobStore(Protocol):
@@ -34,7 +39,24 @@ def _check_key(key: str) -> str:
     return key
 
 
+def video_blob_key(sha256: str, suffix: str) -> str:
+    """Tạo key lưu trữ an toàn dạng `videos/<sha256><suffix>` từ mã băm và đuôi file.
+
+    Từ chối mã băm không phải 64 ký tự hex thường hoặc đuôi file chứa ký tự ngoài chữ/số
+    để chặn path traversal.
+    """
+    if not _SHA256_RE.match(sha256):
+        raise ValueError(f"sha256 phải là 64 ký tự hex chữ thường; nhận {sha256!r}")
+    if not _SAFE_SUFFIX_RE.match(suffix):
+        raise ValueError(
+            f"đuôi file video không hợp lệ ({suffix!r}); chỉ chấp nhận dấu chấm kèm chữ và số"
+        )
+    return _check_key(f"videos/{sha256}{suffix.lower()}")
+
+
 class LocalBlobStore:
+    """Lưu blob trên hệ thống tệp cục bộ, sao chép file theo luồng để tránh nạp cả file vào RAM."""
+
     def __init__(self, root: Path) -> None:
         self._root = root
         self._root.mkdir(parents=True, exist_ok=True)
@@ -49,14 +71,18 @@ class LocalBlobStore:
         return path.resolve().as_uri()
 
     def put_file(self, key: str, path: Path) -> str:
-        return self.put_bytes(key, path.read_bytes())
+        target = self._path(key)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(path, target)
+        return target.resolve().as_uri()
 
     def get_bytes(self, key: str) -> bytes:
         return self._path(key).read_bytes()
 
     def download_file(self, key: str, dest: Path) -> None:
+        source = self._path(key)
         dest.parent.mkdir(parents=True, exist_ok=True)
-        dest.write_bytes(self.get_bytes(key))
+        shutil.copyfile(source, dest)
 
 
 class S3BlobStore:
