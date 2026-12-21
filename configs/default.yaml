@@ -4,7 +4,7 @@ sampling:
 
 features:
   backend: clip         # clip | siglip
-  model: ViT-B-32
+  model: ViT-B-32-quickgelu
   pretrained: openai
   cache_dir: data/cache/features
 
