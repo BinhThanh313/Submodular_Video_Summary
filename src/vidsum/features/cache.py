@@ -46,6 +46,8 @@ class CachedFeaturizer:
     và `timestamps` shape `(N,)` (đơn vị giây). Khi ghi, dữ liệu được ghi vào file tạm cùng
     thư mục rồi đổi tên nguyên tử để an toàn khi nhiều tiến trình ghi đồng thời. Nếu file
     cache thiếu hoặc bị hỏng, bộ bọc tự tính lại và ghi đè mà không ném lỗi ra ngoài.
+    Nếu không thể ghi cache (`OSError` như đầy đĩa hoặc thiếu quyền), bộ bọc chỉ ghi cảnh
+    báo và vẫn trả về kết quả đã tính.
     """
 
     def __init__(
@@ -64,7 +66,10 @@ class CachedFeaturizer:
         self.fps: float = float(inner.fps)
 
     def featurize(self, path: Path) -> VideoFrames:
-        """Trả về `VideoFrames` từ cache nếu hợp lệ; ngược lại trích mới và ghi cache."""
+        """Trả về `VideoFrames` từ cache nếu hợp lệ; ngược lại trích mới và cố ghi cache.
+
+        Lỗi `OSError` khi ghi cache chỉ được ghi cảnh báo, không làm hỏng kết quả trả về.
+        """
         source = str(path)
         video_path = Path(path)
         cache_path = self._cache_path_for(video_path)
@@ -79,7 +84,14 @@ class CachedFeaturizer:
             if computed.source == source
             else VideoFrames(source=source, frames=computed.frames, features=computed.features)
         )
-        self._save_atomic(cache_path, result)
+        try:
+            self._save_atomic(cache_path, result)
+        except OSError as exc:
+            logger.warning(
+                "Không thể ghi cache tại %s (%s); bỏ qua lưu cache và trả kết quả đã tính",
+                cache_path,
+                exc,
+            )
         return result
 
     def _cache_path_for(self, video_path: Path) -> Path:

@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import errno
+import logging
 import zipfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import pytest
@@ -271,3 +274,69 @@ def test_cached_featurizer_validates_inner_metadata() -> None:
         CachedFeaturizer(BadNameFeaturizer())
     with pytest.raises(ValueError, match="fps"):
         CachedFeaturizer(BadFpsFeaturizer())
+
+
+def test_unwritable_cache_dir_still_returns_computed_features(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Thư mục cache không ghi được (trùng tên file) vẫn trả kết quả đúng và chỉ cảnh báo."""
+    video_path = _write_dummy_video(tmp_path / "video.mp4")
+    blocker = tmp_path / "cache_is_a_file"
+    blocker.write_bytes(b"readonly")
+
+    inner_sampler = FakeFrameSampler(frame_count=4, fps=1.0)
+    inner_extractor = FakeFeatureExtractor(dim=3, name="clip:ViT-B-32/openai")
+    expected = ExtractorFeaturizer(inner_sampler, inner_extractor).featurize(video_path)
+
+    cached_sampler = FakeFrameSampler(frame_count=4, fps=1.0)
+    cached_extractor = FakeFeatureExtractor(dim=3, name="clip:ViT-B-32/openai")
+    cached = CachedFeaturizer(
+        ExtractorFeaturizer(cached_sampler, cached_extractor),
+        cache_dir=blocker,
+    )
+
+    with caplog.at_level(logging.WARNING, logger="vidsum.features.cache"):
+        first = cached.featurize(video_path)
+        second = cached.featurize(video_path)
+
+    assert cached_sampler.call_count == 2
+    assert first.frames == expected.frames
+    assert second.frames == expected.frames
+    assert first.features is not None
+    assert second.features is not None
+    assert expected.features is not None
+    np.testing.assert_array_equal(first.features, expected.features)
+    np.testing.assert_array_equal(second.features, expected.features)
+    warnings = [r for r in caplog.records if r.levelno == logging.WARNING]
+    assert len(warnings) == 2
+    assert all("Không thể ghi cache" in r.message for r in warnings)
+
+
+def test_disk_full_during_cache_save_logs_warning_and_returns_result(
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Lỗi ENOSPC khi ghi file cache chỉ cảnh báo, dọn file tạm và trả về kết quả."""
+    video_path = _write_dummy_video(tmp_path / "video.mp4")
+    cache_dir = tmp_path / "cache"
+    sampler = FakeFrameSampler(frame_count=3, fps=1.0)
+    extractor = FakeFeatureExtractor(dim=4, name="clip:ViT-B-32/openai")
+    cached = CachedFeaturizer(ExtractorFeaturizer(sampler, extractor), cache_dir=cache_dir)
+
+    def raise_enospc(*_args: Any, **_kwargs: Any) -> None:
+        raise OSError(errno.ENOSPC, "No space left on device")
+
+    monkeypatch.setattr("vidsum.features.cache.np.savez", raise_enospc)
+
+    with caplog.at_level(logging.WARNING, logger="vidsum.features.cache"):
+        result = cached.featurize(video_path)
+
+    assert len(result.frames) == 3
+    assert result.features is not None
+    assert result.features.shape == (3, 4)
+    assert list(cache_dir.glob("*.tmp")) == []
+    assert list(cache_dir.glob("*.npz")) == []
+    warnings = [r for r in caplog.records if r.levelno == logging.WARNING]
+    assert len(warnings) == 1
+    assert "Không thể ghi cache" in warnings[0].message
