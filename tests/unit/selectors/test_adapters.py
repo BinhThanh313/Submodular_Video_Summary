@@ -1,6 +1,7 @@
 """US-07: kiểm tra ánh xạ thời gian và ranh giới với công cụ ngoài."""
 
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -236,3 +237,47 @@ def test_movieprint_reads_cli_metadata_and_cleans_output(
         selection = PyMoviePrintSelector(script=script, timeout_s=15).select(video, 3)
     assert selection.indices == (1, 2, 4)
     assert not Path(run.call_args.args[0][3]).exists()
+
+
+@pytest.mark.slow
+@pytest.mark.skipif(
+    not os.environ.get("VIDSUM_PYMOVIEPRINT_SCRIPT"),
+    reason="Cần đặt biến môi trường VIDSUM_PYMOVIEPRINT_SCRIPT trỏ tới movieprint_maker.py",
+)
+def test_real_pymovieprint_extracts_timestamps(tmp_path: Path) -> None:
+    import numpy as np
+
+    if not shutil.which("ffmpeg") or not shutil.which("ffprobe"):
+        pytest.skip("Máy chưa có ffmpeg và ffprobe trên PATH")
+    cv2 = pytest.importorskip("cv2")
+
+    script = Path(os.environ["VIDSUM_PYMOVIEPRINT_SCRIPT"])
+    python = Path(os.environ.get("VIDSUM_PYMOVIEPRINT_PYTHON", sys.executable))
+    path = tmp_path / "hard_cut.avi"
+    writer = cv2.VideoWriter(str(path), cv2.VideoWriter_fourcc(*"FFV1"), 10, (128, 96))
+    try:
+        assert writer.isOpened()
+        black = np.zeros((96, 128, 3), dtype=np.uint8)
+        white = np.full((96, 128, 3), 255, dtype=np.uint8)
+        red = np.zeros((96, 128, 3), dtype=np.uint8)
+        red[:, :, 2] = 255
+        for _ in range(15):
+            writer.write(black)
+        for _ in range(15):
+            writer.write(white)
+        for _ in range(15):
+            writer.write(red)
+    finally:
+        writer.release()
+
+    source = VideoFrames(str(path), tuple(Frame(i, i / 10) for i in range(45)))
+    selector = PyMoviePrintSelector(script=script, python=python, timeout_s=60)
+    selection = selector.select(source, 3)
+    assert selection.method == "pymovieprint"
+    assert selection.indices == (11, 22, 34)
+    assert len(set(selection.indices)) == 3
+    assert all(0 <= i < len(source) for i in selection.indices)
+
+    surplus = selector.select(source, 50)
+    assert len(surplus.indices) == 45
+    assert len(set(surplus.indices)) == 45
