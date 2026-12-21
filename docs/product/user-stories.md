@@ -155,6 +155,89 @@ trong `tmp_path`, dùng `pytest.importorskip("cv2")`).
 
 **Test tương ứng:** `tests/unit/test_summarize.py`
 
+### US-07. Chạy FFmpeg, PySceneDetect, PyMovieprint qua cùng interface và cùng K
+
+**Ưu tiên:** Must | **Ngày:** 5 | **Trạng thái:** todo
+
+**Hợp đồng:** mỗi adapter là một `FrameSelector` (`selectors/base.py`), đặt trong
+`selectors/adapters/`. Công cụ ngoài làm việc trên **file video**, nên adapter đọc đường dẫn từ
+`VideoFrames.source`. Công cụ trả về mốc giây; adapter đổi sang chỉ số khung mẫu gần nhất trong
+`video.frames` theo `timestamp`. Kiểu dữ liệu của thư viện ngoài không lọt ra khỏi adapter.
+
+**Tiêu chí chấp nhận**
+1. **Cho** video N khung mẫu và K, **khi** gọi `select` của từng adapter, **thì** trả đúng `min(k, N)`
+   chỉ số khác nhau, trong `[0, N)`, `selection.method == selector.name` (cùng bộ test hợp đồng
+   `SELECTORS` như `uniform`, `random`, `submodular`).
+2. **Cho** công cụ ngoài trả ít hơn K mốc (ví dụ PySceneDetect tìm ít cảnh), **khi** chọn, **thì** adapter
+   bổ sung bằng cách chia đều thời gian trong các đoạn dài nhất cho đủ K, và ghi việc này vào log.
+3. **Cho** hai mốc giây cùng ánh xạ về một khung, **khi** đổi sang chỉ số, **thì** không trùng
+   (chuyển sang khung kề gần nhất chưa dùng).
+4. **Cho** công cụ chưa cài (thiếu binary `ffmpeg` hoặc gói `scenedetect`), **khi** tạo hoặc gọi adapter,
+   **thì** ném `ImportError`/`VidsumError` nói rõ cần cài gì, không phải lỗi khó hiểu.
+5. **Cho** file `source` không tồn tại, **khi** gọi `select`, **thì** ném `VideoDecodeError`.
+6. **Cho** adapter gọi tiến trình ngoài, **khi** chạy, **thì** dùng danh sách tham số (không `shell=True`)
+   và có thời gian chờ tối đa.
+
+**Trường hợp biên:** `k = 0`, `k > N`, video 1 khung, mốc giây vượt thời lượng, đường dẫn có dấu cách
+hoặc ký tự tiếng Việt.
+
+**Ngoài phạm vi:** loader dataset, metric, so sánh (US-08); `top-k` và `MMR` (hỏi trước khi thêm).
+**PyMovieprint:** chưa xác minh gói có cài được và giấy phép. Agent kiểm tra trước; nếu không dùng
+được thì dừng, báo lý do, không tự bịa adapter.
+
+**Test tương ứng:** `tests/unit/selectors/test_adapters.py`; công cụ ngoài nặng thì test bằng bản thay
+thế cho tiến trình, kèm một test tích hợp `@pytest.mark.slow` chạy ffmpeg thật nếu máy có.
+
+### US-12. Tải video lên qua API và nhận `video_id`
+
+**Ưu tiên:** Must | **Ngày:** 8 | **Trạng thái:** todo
+
+**Tiêu chí chấp nhận**
+1. **Cho** file video hợp lệ, **khi** `POST /v1/videos` (multipart), **thì** trả 201 `{video_id}`; file nằm
+   trong `BlobStore`, bảng `videos` có `sha256` của nội dung và `storage_uri`.
+2. **Cho** cùng nội dung đã tải trước đó (dù khác tên), **khi** tải lại, **thì** trả 200 với `video_id`
+   cũ và không ghi thêm blob.
+3. **Cho** file lớn hơn `Settings.max_upload_mb`, **khi** tải lên, **thì** 413, không để lại blob dở;
+   file có đuôi/định dạng không hỗ trợ thì 415.
+4. **Cho** `video_id` có thật, **khi** `GET /v1/videos/{video_id}`, **thì** trả tên file, `sha256`,
+   `duration_s`/`n_frames` (null cho đến khi job đầu tiên chạy); id lạ thì 404.
+5. **Cho** tên file như `../../x.mp4`, **khi** tải lên, **thì** key blob an toàn, không thoát khỏi thư mục.
+6. **Cho** mọi lỗi, **khi** API trả về, **thì** dạng `{"error": {"code", "message"}}` (message tiếng Việt).
+
+**Trường hợp biên:** file rỗng, upload bị ngắt giữa chừng, đọc theo luồng (không nạp cả file vào RAM).
+**Ngoài phạm vi:** API key (US-18), xóa video, web (US-14).
+
+### US-13. Tạo job tóm tắt (K, truy vấn) và lấy kết quả khi xong
+
+**Ưu tiên:** Must | **Ngày:** 8 | **Trạng thái:** todo
+
+**Hợp đồng:** hàng đợi là Protocol nhỏ `JobQueue.enqueue(job_id)` được tiêm vào `create_app`
+(bản arq cho chạy thật, bản giả cho test). Worker gọi `vidsum.pipeline.summarize_video(path, k=, query=,
+settings=)`. `lam` của job (nếu có) ghi đè `query_weight` của settings; không có thì dùng settings.
+`objective_value` = tổng `gains` (vì f(∅) = 0).
+
+**Tiêu chí chấp nhận**
+1. **Cho** `video_id` có thật, **khi** `POST /v1/summarize {video_id, k, query?, lam?}`, **thì** 202
+   `{job_id, status: "queued"}`, có dòng trong `jobs`, và `job_id` được đưa vào hàng đợi đúng một lần.
+2. **Cho** video lạ → 404; `k <= 0` hoặc `lam` ngoài [0, 1] → 422; không tạo job nào.
+3. **Cho** job `queued` hoặc `running`, **khi** `GET /v1/jobs/{id}`, **thì** có `status`, `progress`, chưa
+   có `frames`.
+4. **Cho** job `done`, **khi** `GET /v1/jobs/{id}`, **thì** có `frames` sắp theo `rank` với `frame_index`,
+   `timestamp_s`, `gain`, và `objective_value`, `runtime_ms`.
+5. **Cho** worker nhận `job_id`, **khi** chạy, **thì** job đi `queued → running → done`, kết quả ghi qua
+   `JobRepository.complete`, khớp `summarize_video` chạy trực tiếp trên cùng video.
+6. **Cho** pipeline ném lỗi bất kỳ, **khi** worker chạy, **thì** job thành `failed` kèm thông báo, không
+   treo ở `running`, và lỗi hiện trong `GET /v1/jobs/{id}`.
+7. **Cho** hai job cùng video, **khi** chạy lần hai, **thì** dùng lại cache đặc trưng (không trích lại).
+
+**Trường hợp biên:** `k > N` (trả N), video bị xóa khỏi blob giữa chừng, job id lạ, worker chạy lại cùng
+job hai lần (idempotent).
+**Ngoài phạm vi:** SSE tiến độ (US-15), tải zip/json (US-16), ảnh thu nhỏ, giải thích (US-05).
+Cập nhật `docs/product/api-contract.md` (schema request/response) trong cùng thay đổi.
+
+**Test tương ứng:** `tests/unit/api/test_videos.py`, `test_summarize_jobs.py`, `tests/unit/worker/` — dùng
+SQLite, `LocalBlobStore`, `JobQueue` giả và extractor giả (không Redis, không CLIP thật).
+
 ## Mẫu
 
 ```markdown
