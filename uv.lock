@@ -3809,6 +3809,7 @@ server = [
 ]
 video = [
     { name = "opencv-python-headless" },
+    { name = "pydantic-settings" },
 ]
 
 [package.dev-dependencies]
@@ -3835,6 +3836,7 @@ requires-dist = [
     { name = "opencv-python-headless", marker = "extra == 'video'", specifier = ">=4.9" },
     { name = "psycopg", extras = ["binary"], marker = "extra == 'server'", specifier = ">=3.1" },
     { name = "pydantic-settings", marker = "extra == 'server'", specifier = ">=2.2" },
+    { name = "pydantic-settings", marker = "extra == 'video'", specifier = ">=2.2" },
     { name = "python-multipart", marker = "extra == 'server'", specifier = ">=0.0.9" },
     { name = "pyyaml", marker = "extra == 'config'", specifier = ">=6.0" },
     { name = "scenedetect", marker = "extra == 'baselines'", specifier = ">=0.6" },
