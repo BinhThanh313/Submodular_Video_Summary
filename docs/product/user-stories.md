@@ -33,7 +33,7 @@ Trạng thái: `todo` / `doing` / `done` / `cut`.
 
 | ID | Story | Ưu tiên | Ngày | Trạng thái |
 |---|---|---|---|---|
-| US-07 | Là người đánh giá, tôi chạy được FFmpeg, PySceneDetect, PyMovieprint qua cùng interface và cùng K với phương pháp đề xuất | Must | 5 | todo |
+| US-07 | Là người đánh giá, tôi chạy được FFmpeg, PySceneDetect, PyMovieprint qua cùng interface và cùng K với phương pháp đề xuất | Must | 5 | doing (adapter có test; chưa chạy FFmpeg và PyMoviePrint thật) |
 | US-08 | Là người đánh giá, tôi chạy một lệnh để so sánh các phương pháp theo F1 trên SumMe, TVSum và QFVS, cùng độ chính xác và độ bao phủ khi ghép khung trên VSUMM | Must | 6–7 | todo |
 | US-09 | Là người đánh giá, tôi đo được tỉ lệ sự kiện bắt được trên một tập con cố định của ActivityNet Captions | Should | 6–7 | todo |
 | US-10 | Là người đánh giá, tôi chạy ablation (λ, CLIP vs SigLIP, nhanh vs chất lượng) | Should | 7 | todo |
@@ -44,8 +44,8 @@ Trạng thái: `todo` / `doing` / `done` / `cut`.
 
 | ID | Story | Ưu tiên | Ngày | Trạng thái |
 |---|---|---|---|---|
-| US-12 | Là đội tích hợp, tôi tải video lên qua API và nhận `video_id` | Must | 8 | todo |
-| US-13 | Là đội tích hợp, tôi tạo job tóm tắt (K, truy vấn) và lấy kết quả khi xong | Must | 8 | todo |
+| US-12 | Là đội tích hợp, tôi tải video lên qua API và nhận `video_id` | Must | 8 | doing (API có test trên SQLite; chưa thử compose) |
+| US-13 | Là đội tích hợp, tôi tạo job tóm tắt (K, truy vấn) và lấy kết quả khi xong | Must | 8 | doing (job có test với hàng đợi giả; chưa thử Postgres/Redis) |
 | US-14 | Là người dùng web, tôi tải video lên, chọn K, gõ truy vấn và xem bảng khung hình | Must | 8 | todo |
 | US-15 | Là người dùng, tôi xem tiến độ xử lý theo thời gian thực | Should | 8 | todo |
 | US-16 | Là người dùng, tôi tải kết quả về (ảnh dạng zip, hoặc JSON mốc thời gian) | Should | 8 | todo |
@@ -157,7 +157,7 @@ trong `tmp_path`, dùng `pytest.importorskip("cv2")`).
 
 ### US-07. Chạy FFmpeg, PySceneDetect, PyMovieprint qua cùng interface và cùng K
 
-**Ưu tiên:** Must | **Ngày:** 5 | **Trạng thái:** todo
+**Ưu tiên:** Must | **Ngày:** 5 | **Trạng thái:** doing
 
 **Hợp đồng:** mỗi adapter là một `FrameSelector` (`selectors/base.py`), đặt trong
 `selectors/adapters/`. Công cụ ngoài làm việc trên **file video**, nên adapter đọc đường dẫn từ
@@ -190,7 +190,7 @@ thế cho tiến trình, kèm một test tích hợp `@pytest.mark.slow` chạy 
 
 ### US-12. Tải video lên qua API và nhận `video_id`
 
-**Ưu tiên:** Must | **Ngày:** 8 | **Trạng thái:** todo
+**Ưu tiên:** Must | **Ngày:** 8 | **Trạng thái:** doing
 
 **Tiêu chí chấp nhận**
 1. **Cho** file video hợp lệ, **khi** `POST /v1/videos` (multipart), **thì** trả 201 `{video_id}`; file nằm
@@ -209,7 +209,7 @@ thế cho tiến trình, kèm một test tích hợp `@pytest.mark.slow` chạy 
 
 ### US-13. Tạo job tóm tắt (K, truy vấn) và lấy kết quả khi xong
 
-**Ưu tiên:** Must | **Ngày:** 8 | **Trạng thái:** todo
+**Ưu tiên:** Must | **Ngày:** 8 | **Trạng thái:** doing
 
 **Hợp đồng:** hàng đợi là Protocol nhỏ `JobQueue.enqueue(job_id)` được tiêm vào `create_app`
 (bản arq cho chạy thật, bản giả cho test). Worker gọi `vidsum.pipeline.summarize_video(path, k=, query=,
