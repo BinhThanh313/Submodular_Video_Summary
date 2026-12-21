@@ -11,7 +11,12 @@ dependencies = [
 [project.optional-dependencies]
 # Tầng ngoài: cài theo nhu cầu, lõi (objectives/optimizers) không cần các gói này.
 video = ["opencv-python-headless>=4.9"]  # headless: chạy được trong container slim
-features = ["torch>=2.2", "open_clip_torch>=2.24"]
+features = [
+    "torch>=2.2",
+    "open_clip_torch>=2.24",
+    "transformers>=4.40",   # tokenizer của SigLIP (open_clip không khai báo mặc định)
+    "sentencepiece>=0.2",
+]
 ann = ["faiss-cpu>=1.8"]
 baselines = ["scenedetect>=0.6"]
 # Hạ tầng sản phẩm: API + worker + Postgres + Redis + MinIO (xem docs/adr/0002).

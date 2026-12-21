@@ -72,7 +72,7 @@ class _LoadedRuntime:
     pil_image_mod: _PilImageModule
     model: _OpenClipModel
     preprocess: Callable[[object], _TensorLike]
-    tokenizer: Callable[[Sequence[str]], _TensorLike]
+    open_clip_mod: _OpenClipModule
     device: str
 
 
@@ -99,6 +99,8 @@ class OpenClipEncoder:
         self.pretrained = None if self.model_name.startswith("hf-hub:") else cleaned_pretrained
         self.device = device.strip() if device is not None else None
         self._runtime: _LoadedRuntime | None = None
+        # Nạp lười: tokenizer của SigLIP cần `transformers`, mà mã hóa ảnh thì không.
+        self._tokenizer: Callable[[Sequence[str]], _TensorLike] | None = None
         self._embedding_dim: int | None = None
 
     def format_name(self, backend_prefix: str) -> str:
@@ -131,7 +133,7 @@ class OpenClipEncoder:
         if not isinstance(text, str) or not text.strip():
             raise ValueError("text truy vấn không được rỗng; hãy truyền chuỗi có nội dung")
         runtime = self._ensure_loaded()
-        tokens = runtime.tokenizer([text]).to(runtime.device)
+        tokens = self._ensure_tokenizer(runtime)([text]).to(runtime.device)
         with runtime.torch_mod.no_grad():
             encoded = runtime.model.encode_text(tokens)
         raw = np.asarray(encoded.detach().cpu().numpy(), dtype=np.float64).reshape(-1)
@@ -144,6 +146,11 @@ class OpenClipEncoder:
             probe = self.encode_text(_PROBE_TEXT)
             self._embedding_dim = int(probe.shape[0])
         return self._embedding_dim
+
+    def _ensure_tokenizer(self, runtime: _LoadedRuntime) -> Callable[[Sequence[str]], _TensorLike]:
+        if self._tokenizer is None:
+            self._tokenizer = runtime.open_clip_mod.get_tokenizer(self.model_name)
+        return self._tokenizer
 
     def _ensure_loaded(self) -> _LoadedRuntime:
         if self._runtime is not None:
@@ -162,13 +169,12 @@ class OpenClipEncoder:
             device=resolved_device,
         )
         model.eval()
-        tokenizer = open_clip_mod.get_tokenizer(self.model_name)
         self._runtime = _LoadedRuntime(
             torch_mod=torch_mod,
             pil_image_mod=pil_image_mod,
             model=model,
             preprocess=preprocess,
-            tokenizer=tokenizer,
+            open_clip_mod=open_clip_mod,
             device=resolved_device,
         )
         return self._runtime

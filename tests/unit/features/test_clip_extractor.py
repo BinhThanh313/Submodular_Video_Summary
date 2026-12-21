@@ -39,6 +39,7 @@ class _StubOpenClipRuntime:
     def __init__(self, dim: int = 8) -> None:
         self.dim = dim
         self.create_calls = 0
+        self.tokenizer_calls = 0
 
     def install(self, monkeypatch: pytest.MonkeyPatch) -> None:
         real_import = importlib.import_module
@@ -107,6 +108,7 @@ class _StubOpenClipRuntime:
 
         def get_tokenizer(model_name: str) -> object:
             _ = model_name
+            runtime.tokenizer_calls += 1
             return lambda texts: _StubTensor(
                 np.array([[float(len(t) + 1) for t in texts]], dtype=np.float64)
             )
@@ -147,6 +149,20 @@ def test_extractors_encode_images_and_text_in_same_l2_space_with_lazy_single_loa
     assert empty_features.shape == (0, 8)
     np.testing.assert_allclose(np.linalg.norm(image_features, axis=1), np.ones(2), atol=1e-6)
     np.testing.assert_allclose(np.linalg.norm(text_vector), 1.0, atol=1e-6)
+
+
+def test_encode_images_does_not_load_tokenizer(monkeypatch: pytest.MonkeyPatch) -> None:
+    # SigLIP cần `transformers` cho tokenizer; mã hóa ảnh không được kéo phụ thuộc đó vào.
+    stub = _StubOpenClipRuntime(dim=8)
+    stub.install(monkeypatch)
+    extractor = SiglipExtractor()
+
+    extractor.encode_images([np.full((12, 16, 3), 20, dtype=np.uint8)])
+    assert stub.tokenizer_calls == 0
+
+    extractor.encode_text("xe tải")
+    extractor.encode_text("người")
+    assert stub.tokenizer_calls == 1
 
 
 def test_siglip_hf_hub_model_omits_pretrained_suffix_in_name() -> None:
