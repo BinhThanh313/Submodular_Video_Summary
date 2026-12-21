@@ -46,7 +46,7 @@ services:
       retries: 10
 
   minio:
-    image: minio/minio:latest
+    image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z  # minio/minio chính thức đã bị gỡ, xem docs/adr/0004
     command: server /data --console-address ":9001"
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:-vidsum}
@@ -54,13 +54,13 @@ services:
     ports: ["9000:9000", "9001:9001"]
     volumes: [miniodata:/data]
     healthcheck:
-      test: ["CMD", "mc", "ready", "local"]
+      test: ["CMD", "curl", "-fsS", "http://localhost:9000/minio/health/live"]
       interval: 5s
       timeout: 3s
       retries: 10
 
   minio-init:
-    image: minio/mc:latest
+    image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z  # cùng image, dùng `mc` có sẵn
     depends_on:
       minio:
         condition: service_healthy
@@ -90,7 +90,12 @@ services:
     build: { context: ., target: worker }
     environment: *app-env
     depends_on: *app-depends
+    volumes:
+      - workercache:/var/cache/vidsum      # cache đặc trưng: chạy lại không phải trích lại
+      - hfcache:/var/cache/huggingface     # trọng số CLIP: chỉ tải ở job đầu tiên
 
 volumes:
   pgdata:
   miniodata:
+  workercache:
+  hfcache:

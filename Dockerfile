@@ -1,4 +1,4 @@
-# Một Dockerfile, hai target: `api` (nhẹ) và `worker` (thêm ffmpeg + opencv; torch thêm ở ngày 2).
+# Một Dockerfile, hai target: `api` (nhẹ) và `worker` (thêm ffmpeg, opencv, torch bản CPU: docs/adr/0003).
 FROM python:3.12-slim AS base
 
 COPY --from=ghcr.io/astral-sh/uv:0.5 /uv /uvx /bin/
@@ -33,7 +33,11 @@ USER root
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ffmpeg \
     && rm -rf /var/lib/apt/lists/*
-# TODO (ngày 2): thêm `--extra features` (torch). Quyết định CPU/GPU ghi vào ADR trước khi thêm.
-RUN uv sync --frozen --no-dev --extra server --extra video
+RUN uv sync --frozen --no-dev --extra server --extra video --extra features
+# Thư mục ghi được cho app: cache đặc trưng và trọng số HuggingFace (compose gắn volume lên đây).
+ENV VIDSUM_CACHE_DIR=/var/cache/vidsum/features \
+    HF_HOME=/var/cache/huggingface
+RUN mkdir -p "$VIDSUM_CACHE_DIR" "$HF_HOME" \
+    && chown -R app:app /var/cache/vidsum /var/cache/huggingface
 USER app
 CMD ["arq", "vidsum.worker.main.WorkerSettings"]

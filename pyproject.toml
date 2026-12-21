@@ -13,6 +13,7 @@ dependencies = [
 video = ["opencv-python-headless>=4.9", "pydantic-settings>=2.2"]
 features = [
     "torch>=2.2",
+    "torchvision>=0.17",    # khai báo trực tiếp để [tool.uv.sources] ép cùng bản build CPU với torch
     "open_clip_torch>=2.24",
     "transformers>=4.40",   # tokenizer của SigLIP (open_clip không khai báo mặc định)
     "sentencepiece>=0.2",
@@ -36,6 +37,16 @@ config = ["pyyaml>=6.0"]
 
 [project.scripts]
 vidsum = "vidsum.cli:main"
+
+# Image Docker (Linux) dùng torch bản CPU, xem docs/adr/0003; Windows/macOS vẫn lấy từ PyPI.
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]
+torchvision = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]  # phải cùng bản build với torch
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
 
 [dependency-groups]
 dev = [
