@@ -1,4 +1,5 @@
-"""Cắt khung từ video (lấy mẫu theo fps) -> VideoFrames.
+"""Cắt khung từ video (lấy mẫu theo fps). Xem story US-01 trong docs/product/user-stories.md."""
 
-TODO (ngày 2): sampler.py dùng OpenCV hoặc FFmpeg (extra `video`).
-"""
+from vidsum.video.base import FrameSampler
+
+__all__ = ["FrameSampler"]

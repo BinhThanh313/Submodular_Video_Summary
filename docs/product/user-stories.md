@@ -17,8 +17,8 @@ Trạng thái: `todo` / `doing` / `done` / `cut`.
 
 | ID | Story | Ưu tiên | Ngày | Trạng thái |
 |---|---|---|---|---|
-| US-01 | Là hệ thống, tôi lấy mẫu video thành N khung theo fps cấu hình được, kèm mốc thời gian | Must | 2 | todo |
-| US-02 | Là hệ thống, tôi trích đặc trưng CLIP cho N khung và cache theo (hash video, model, fps) để chạy lại không phải trích lại | Must | 2 | todo |
+| US-01 | Là hệ thống, tôi lấy mẫu video thành N khung theo fps cấu hình được, kèm mốc thời gian | Must | 2 | todo (đã chốt tiêu chí) |
+| US-02 | Là hệ thống, tôi trích đặc trưng CLIP cho N khung và cache theo (hash video, model, fps) để chạy lại không phải trích lại | Must | 2 | todo (đã chốt tiêu chí) |
 
 ### E2. Lõi chọn khung
 
@@ -71,6 +71,71 @@ Trạng thái: `todo` / `doing` / `done` / `cut`.
 ## Chi tiết
 
 <!-- Thêm chi tiết của từng story ở đây khi bắt đầu làm, theo mẫu bên dưới. -->
+
+### US-01. Lấy mẫu video thành N khung kèm mốc thời gian
+
+**Ưu tiên:** Must | **Ngày:** 2 | **Trạng thái:** todo
+
+**Hợp đồng chung với US-02:** `vidsum.video.base.FrameSampler` và `vidsum.domain.SampledFrame`
+(đã có trong code, không đổi nếu chưa bàn lại).
+
+**Tiêu chí chấp nhận**
+1. **Cho** video 10 giây, 30 fps gốc, **khi** lấy mẫu với `fps=2`, **thì** có đúng 20 khung,
+   `index` là 0..19 liên tục, `timestamp` là 0.0, 0.5, ..., 9.5 (sai số ≤ 1/fps_gốc).
+2. **Cho** mọi video hợp lệ, **khi** lấy mẫu, **thì** mỗi ảnh là `uint8`, shape `(H, W, 3)`, thứ tự kênh RGB
+   (khung đỏ thuần phải ra `[255, 0, 0]`, không phải BGR).
+3. **Cho** video dài, **khi** duyệt iterator, **thì** không nạp cả video vào RAM (generator, mỗi lúc giữ O(1) khung).
+4. **Cho** `fps` lớn hơn fps gốc, **khi** lấy mẫu, **thì** trả mọi khung gốc, không nhân bản khung.
+5. **Cho** file không tồn tại hoặc không phải video, **khi** gọi `sample`, **thì** ném `VideoDecodeError`
+   nêu rõ đường dẫn và cách sửa.
+6. **Cho** `fps <= 0`, **khi** tạo sampler, **thì** ném `ValueError` ngay ở constructor.
+
+**Trường hợp biên**
+- Video 1 khung; video 0 khung (hỏng phần thân); file cắt cụt giữa chừng (trả phần đọc được hoặc ném
+  `VideoDecodeError`, chọn một và ghi vào docstring).
+- Video có rotation metadata (điện thoại quay dọc).
+- Metadata fps của file bằng 0 hoặc NaN.
+
+**Ngoài phạm vi story này**
+- Trích đặc trưng (US-02), lưu khung xuống blob store, cắt cảnh, resize cho CLIP (thuộc extractor).
+
+**Test tương ứng:** `tests/unit/video/test_opencv_sampler.py` (video tổng hợp tạo bằng `cv2.VideoWriter`
+trong `tmp_path`, dùng `pytest.importorskip("cv2")`).
+
+### US-02. Trích đặc trưng CLIP cho N khung, cache theo (hash video, model, fps)
+
+**Ưu tiên:** Must | **Ngày:** 2 | **Trạng thái:** todo
+
+**Hợp đồng chung với US-01:** `vidsum.features.base.FrameFeaturizer` (đã có trong code). Story này
+**không import** cài đặt của US-01, chỉ dùng Protocol `FrameSampler`; test dùng sampler giả.
+
+**Tiêu chí chấp nhận**
+1. **Cho** sampler trả N khung và extractor trả D chiều, **khi** `featurize(path)`, **thì** nhận `VideoFrames`
+   có `len == N`, `features.shape == (N, D)`, mỗi dòng chuẩn hóa L2 (sai số 1e-6), `source == str(path)`,
+   `frames` khớp `index/timestamp` của sampler.
+2. **Cho** video lớn hơn một batch, **khi** featurize, **thì** extractor được gọi theo batch
+   (`batch_size` cấu hình được) và ảnh của batch trước được giải phóng (không giữ N ảnh cùng lúc).
+3. **Cho** cùng (nội dung video, `model_name`, `fps`), **khi** gọi `CachedFeaturizer.featurize` lần hai,
+   **thì** kết quả bằng lần một và extractor/sampler **không** được gọi lại (đếm lời gọi).
+4. **Cho** cùng nội dung video nhưng đổi tên/đường dẫn file, **khi** featurize, **thì** vẫn trúng cache
+   (khóa theo hash nội dung SHA-256, không theo đường dẫn).
+5. **Cho** đổi `model_name` hoặc `fps`, **khi** featurize, **thì** không trúng cache.
+6. **Cho** file cache bị hỏng hoặc thiếu, **khi** featurize, **thì** tính lại và ghi đè, không ném lỗi ra ngoài.
+7. **Cho** tên mô hình trong cấu hình, **khi** gọi `build_extractor(name)` (Factory), **thì** trả đúng lớp
+   cụ thể; tên lạ ném `ValueError` liệt kê các tên hợp lệ.
+8. **Cho** `encode_images` của CLIP/SigLIP, **khi** gọi, **thì** đầu ra `(N, D)` chuẩn hóa L2 và
+   `encode_text` ra `(D,)` cùng không gian (test `@pytest.mark.slow`, cần weights, bỏ qua khi thiếu extra `features`).
+
+**Trường hợp biên**
+- Video 0 khung (sampler rỗng): trả `VideoFrames` rỗng hay ném lỗi, chọn một và ghi vào docstring.
+- Batch cuối ngắn hơn `batch_size`; `batch_size = 1`.
+- Hai tiến trình ghi cache cùng lúc (ghi vào file tạm rồi đổi tên nguyên tử).
+
+**Ngoài phạm vi story này**
+- Lấy mẫu khung thật (US-01), truy vấn chữ (US-04), lưu cache lên MinIO (chỉ cache đĩa `data/cache/`).
+
+**Test tương ứng:** `tests/unit/features/test_featurizer.py`, `test_cache.py`, `test_factory.py`
+(extractor giả trả vector xác định, sampler giả); `tests/integration/test_clip_extractor.py` (slow).
 
 ## Mẫu
 

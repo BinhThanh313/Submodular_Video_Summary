@@ -5,7 +5,14 @@ from __future__ import annotations
 import subprocess
 import sys
 
-CORE_MODULES = ["vidsum.domain", "vidsum.objectives", "vidsum.optimizers", "vidsum.selectors"]
+CORE_MODULES = [
+    "vidsum.domain",
+    "vidsum.errors",
+    "vidsum.video",
+    "vidsum.objectives",
+    "vidsum.optimizers",
+    "vidsum.selectors",
+]
 FORBIDDEN = [
     "torch",
     "cv2",

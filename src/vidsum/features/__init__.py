@@ -6,6 +6,6 @@ TODO (ngày 2):
 - cache.py           : Decorator CachedExtractor lưu đặc trưng vào data/cache/.
 """
 
-from vidsum.features.base import FeatureExtractor
+from vidsum.features.base import FeatureExtractor, FrameFeaturizer
 
-__all__ = ["FeatureExtractor"]
+__all__ = ["FeatureExtractor", "FrameFeaturizer"]

@@ -8,6 +8,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 FloatArray = NDArray[np.float64]
+Image = NDArray[np.uint8]  # H×W×3, RGB
 
 
 @dataclass(frozen=True)
@@ -16,6 +17,18 @@ class Frame:
 
     index: int
     timestamp: float  # giây tính từ đầu video
+
+
+@dataclass(frozen=True)
+class SampledFrame:
+    """Một khung vừa lấy mẫu: siêu dữ liệu `frame` cùng ảnh RGB `image` (H, W, 3).
+
+    Ảnh không nằm trong `VideoFrames` vì video dài có hàng chục nghìn khung, không thể giữ hết
+    trong RAM; bên dùng nhận từng khung qua iterator rồi bỏ ảnh sau khi trích đặc trưng.
+    """
+
+    frame: Frame
+    image: Image
 
 
 @dataclass(frozen=True)

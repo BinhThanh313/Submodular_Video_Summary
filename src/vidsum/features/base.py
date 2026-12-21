@@ -6,14 +6,10 @@ Cài đặt cụ thể (CLIP, SigLIP) import torch bên trong module riêng.
 from __future__ import annotations
 
 from collections.abc import Sequence
+from pathlib import Path
 from typing import Protocol
 
-import numpy as np
-from numpy.typing import NDArray
-
-from vidsum.domain import FloatArray
-
-Image = NDArray[np.uint8]  # H×W×3, RGB
+from vidsum.domain import FloatArray, Image, VideoFrames
 
 
 class FeatureExtractor(Protocol):
@@ -25,4 +21,19 @@ class FeatureExtractor(Protocol):
 
     def encode_text(self, text: str) -> FloatArray:
         """Trả về vector (D,) trong cùng không gian với ảnh."""
+        ...
+
+
+class FrameFeaturizer(Protocol):
+    """Biến một file video thành `VideoFrames` đã có đặc trưng (US-02).
+
+    Bản gốc ghép `FrameSampler` + `FeatureExtractor`; `CachedFeaturizer` là Decorator cùng
+    interface, thêm cache theo (hash video, model_name, fps).
+    """
+
+    model_name: str
+    fps: float
+
+    def featurize(self, path: Path) -> VideoFrames:
+        """Trả về `VideoFrames` có `features` shape (N, D) chuẩn hóa L2; `source` là `str(path)`."""
         ...
