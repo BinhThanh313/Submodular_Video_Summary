@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: vidsum
+          POSTGRES_PASSWORD: vidsum
+          POSTGRES_DB: vidsum
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U vidsum" --health-interval 5s
+          --health-timeout 3s --health-retries 10
+    env:
+      VIDSUM_DATABASE_URL: postgresql+psycopg://vidsum:vidsum@localhost:5432/vidsum
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+      # Lõi + server + dev: không torch, không GPU -> CI nhanh.
+      - run: uv sync --group dev --extra server
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run mypy
+      - run: uv run pytest -m "not slow" --cov --cov-report=term-missing
+      # Migration phải chạy được trên Postgres thật, lên rồi xuống rồi lên lại.
+      - run: uv run alembic upgrade head
+      - run: uv run alembic downgrade base
+      - run: uv run alembic upgrade head
+      - run: uv run alembic check   # model và migration không được lệch nhau
+      - run: docker compose config -q

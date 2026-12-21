@@ -1,0 +1,19 @@
+# Cấu hình mặc định cho pipeline tóm tắt.
+sampling:
+  fps: 1.0              # số khung lấy mẫu mỗi giây
+
+features:
+  backend: clip         # clip | siglip
+  model: ViT-B-32
+  pretrained: openai
+  cache_dir: data/cache/features
+
+objective:
+  lambda: 0.3           # trọng số thành phần độ liên quan (0 = chỉ độ phủ)
+  similarity: cosine    # cosine, cắt về [0, 1]
+  knn: null             # số láng giềng khi làm thưa ma trận (null = dày)
+
+optimizer:
+  name: lazy_greedy     # greedy | lazy_greedy
+
+k: 20

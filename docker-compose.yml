@@ -1,0 +1,96 @@
+# Chạy cả hệ thống:   docker compose up --build
+# Chỉ hạ tầng (để chạy API/worker trên máy):   docker compose up -d postgres redis minio minio-init
+#
+#   API            http://localhost:8000/docs
+#   MinIO console  http://localhost:9001
+name: vidsum
+
+x-app-env: &app-env
+  VIDSUM_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-vidsum}:${POSTGRES_PASSWORD:-vidsum}@postgres:5432/${POSTGRES_DB:-vidsum}
+  VIDSUM_REDIS_URL: redis://redis:6379/0
+  VIDSUM_S3_ENDPOINT_URL: http://minio:9000
+  VIDSUM_S3_ACCESS_KEY: ${MINIO_ROOT_USER:-vidsum}
+  VIDSUM_S3_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-vidsum-secret}
+  VIDSUM_S3_BUCKET: ${S3_BUCKET:-vidsum}
+
+x-app-depends: &app-depends
+  migrate:
+    condition: service_completed_successfully
+  redis:
+    condition: service_healthy
+  minio-init:
+    condition: service_completed_successfully
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-vidsum}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-vidsum}
+      POSTGRES_DB: ${POSTGRES_DB:-vidsum}
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  minio:
+    image: minio/minio:latest
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-vidsum}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-vidsum-secret}
+    ports: ["9000:9000", "9001:9001"]
+    volumes: [miniodata:/data]
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  minio-init:
+    image: minio/mc:latest
+    depends_on:
+      minio:
+        condition: service_healthy
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-vidsum}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-vidsum-secret}
+      S3_BUCKET: ${S3_BUCKET:-vidsum}
+    entrypoint: >
+      sh -c "mc alias set local http://minio:9000 $$MINIO_ROOT_USER $$MINIO_ROOT_PASSWORD
+      && mc mb --ignore-existing local/$$S3_BUCKET"
+
+  migrate:
+    build: { context: ., target: api }
+    command: ["alembic", "upgrade", "head"]
+    environment: *app-env
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    build: { context: ., target: api }
+    environment: *app-env
+    ports: ["8000:8000"]
+    depends_on: *app-depends
+
+  worker:
+    build: { context: ., target: worker }
+    environment: *app-env
+    depends_on: *app-depends
+
+volumes:
+  pgdata:
+  miniodata:

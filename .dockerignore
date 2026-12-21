@@ -1,0 +1,16 @@
+.git
+.github
+.venv
+data
+notebooks
+benchmarks/results
+docs
+tests
+**/__pycache__
+.pytest_cache
+.mypy_cache
+.ruff_cache
+.hypothesis
+.coverage
+.env
+.env.*

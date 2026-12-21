@@ -1,10 +1,31 @@
-# Báo cáo ý tưởng đề tài dự án cá nhân (2 tuần)
+# vidsum — Tóm tắt video dài thành bảng khung hình tiêu biểu
 
-**Tên đề tài (dự kiến):** Tóm tắt video dài thành bảng khung hình tiêu biểu bằng tối ưu hàm submodular kết hợp đặc trưng học sâu
+Mục tiêu trong 2 tuần là chọn K khung hình đại diện bằng tối ưu hàm submodular kết hợp đặc trưng học sâu.
 
-**Trạng thái:** Giai đoạn nghiên cứu và chốt ý tưởng. Chưa có MVP chạy được; phần mã nguồn sẽ bắt đầu sau khi chốt đề tài.
+**Bối cảnh** — Đây là dự án thực tập cá nhân nhằm nghiên cứu và so sánh các phương pháp tóm tắt video dài, không phục vụ mục đích thương mại. Dữ liệu benchmark chỉ dùng nội bộ và không được phân phối lại.
+
+**Trạng thái** — Đã có lõi chọn khung, kiểm thử thuật toán và schema cơ sở dữ liệu. Pipeline xử lý video từ đầu đến cuối đang được phát triển.
 
 ---
+
+## Chạy thử trên máy cá nhân
+
+Dùng Python 3.12 và uv. Từ thư mục gốc của repo, cài các gói phát triển và chạy kiểm thử nhanh. Bước này không cần GPU hay dữ liệu benchmark.
+
+```bash
+uv sync --locked --group dev --extra server
+uv run pytest -m "not slow"
+```
+
+Để thử API với PostgreSQL, bật Docker Compose và chạy các lệnh sau trên máy phát triển. Cấu hình mặc định dùng cổng 5432 và thông tin đăng nhập mẫu trong [.env.example](.env.example).
+
+```bash
+docker compose up -d --wait postgres
+uv run alembic upgrade head
+uv run uvicorn vidsum.api.main:create_app --factory
+```
+
+Mở [GET /health](http://localhost:8000/health) để kiểm tra kết nối cơ sở dữ liệu. Khi kết nối thành công, API trả về `status` bằng `ok` và phiên bản của gói. Xem [tiến độ các tính năng](docs/product/user-stories.md) và [nguồn dữ liệu benchmark](#106-bộ-dữ-liệu).
 
 ## 1. Bối cảnh và yêu cầu
 
@@ -28,7 +49,7 @@
   - **MRSC-D:** hàm mục tiêu mới gồm bao phủ bão hòa trên hai kênh (toàn ảnh và SLIC) cộng bao phủ theo cụm thị giác (KMeans). Có chứng minh chuẩn hóa, đơn điệu, submodular qua bổ đề "hàm lõm trên hàm modular".
 - **Thực nghiệm:** ablation 6 cấu hình (R0, B1, P1, A1, A2, P2) trên CIFAR-2000, kiểm chứng thêm trên Oxford và INRIA Holidays.
 
-### 2.2. Kết quả chính 
+### 2.2. Kết quả chính
 
 | Giả thuyết | Kết luận |
 |---|---|
@@ -169,6 +190,8 @@ Phương pháp submodular là không giám sát, không có bước huấn luy�
 | **QFVS** | Tóm tắt theo truy vấn | Video góc nhìn thứ nhất dài nhiều giờ, quay liền: **khớp đúng ngách của đề tài** |
 | **ActivityNet Captions** | Sự kiện có mốc thời gian | Dùng để đo "bắt được bao nhiêu sự kiện" |
 
+Xem [nguồn dữ liệu và tình trạng truy cập](#106-bộ-dữ-liệu) trước khi tải.
+
 ### 6.2. Đối thủ so sánh (cùng video, cùng K)
 
 1. FFmpeg lấy khung đều theo thời gian.
@@ -181,7 +204,8 @@ Phương pháp submodular là không giám sát, không có bước huấn luy�
 ### 6.3. Thước đo
 
 - F1 theo giao thức chuẩn trên SumMe, TVSum, QFVS.
-- **Tỉ lệ sự kiện bắt được** trên ActivityNet Captions: một sự kiện được tính là bắt được nếu có ít nhất một khung được chọn nằm trong khoảng thời gian của sự kiện đó.
+- Trên VSUMM, báo cáo riêng tỉ lệ khung được chọn khớp với khung tham chiếu và tỉ lệ khung tham chiếu được tìm thấy. Ghép một-một và dùng cùng tiêu chí khớp cho mọi phương pháp.
+- Trên tập con ActivityNet Captions, tính tỉ lệ sự kiện có ít nhất một khung được chọn nằm trong khoảng thời gian của sự kiện.
 - Thời gian chạy và chi phí cho mỗi video.
 - Thước đo phụ: gửi K khung cho một VLM để hỏi đáp, so độ chính xác và số token với cách chọn đều.
 - So mù với người xem trên vài video thật (nếu kịp).
@@ -199,7 +223,7 @@ Phương pháp submodular là không giám sát, không có bước huấn luy�
 - **Web app:** tải video lên, chọn K, có thể gõ truy vấn; nhận bảng K khung hình kèm giải thích, tải về.
 - **API dùng chung:** ví dụ `POST /v1/summarize {video, k, query}` trả về danh sách khung và mốc thời gian.
 - **Thư viện Python** cho các đội khác tích hợp.
-- Công nghệ dự kiến: Python, FFmpeg, open_clip, FastAPI, Streamlit (2 tuần đầu) hoặc React (sau này), Docker.
+- Công nghệ: Python, FFmpeg, open_clip, FastAPI, PostgreSQL (SQLAlchemy + Alembic), Redis + arq (hàng đợi job), MinIO/S3 (lưu video, khung hình, đặc trưng), Streamlit (2 tuần đầu) hoặc React (sau này), Docker Compose. Lý do chọn: [ADR 0002](docs/adr/0002-stack-san-pham-postgres-docker-compose.md).
 
 ### 7.2. Top-down bằng XMind
 
@@ -249,11 +273,11 @@ SOLID: nguyên lý Liskov (L) có một ví dụ đặc trưng: mọi lớp con 
 
 | Ngày | Việc | Kết quả |
 |---|---|---|
-| 1 | Mindmap XMind; chạy thử PySceneDetect, FFmpeg trên vài video; tải dữ liệu SumMe, TVSum, ActivityNet Captions | Bảng nghiên cứu đối thủ có bằng chứng |
+| 1 | Mindmap XMind, chạy thử PySceneDetect và FFmpeg. Kiểm tra nguồn và điều kiện sử dụng trước khi tải SumMe, TVSum, VSUMM, QFVS và tập con ActivityNet Captions theo [kế hoạch dữ liệu](data/README.md) | Bảng nghiên cứu đối thủ và trạng thái truy cập từng bộ dữ liệu |
 | 2 | Khung repo, CI, pre-commit; cắt khung và trích đặc trưng CLIP có cache | Pipeline đặc trưng |
 | 3–4 | Cài lõi theo công thức trong báo cáo: facility location, độ liên quan, Greedy, Lazy Greedy; property test; so với nghiệm vét cạn trên tập nhỏ | Lõi thuật toán đã kiểm chứng |
 | 5 | Bọc các đối thủ bằng Adapter; dựng khung đánh giá chung | So sánh được trên cùng đầu vào |
-| 6–7 | Chạy đánh giá F1 và tỉ lệ sự kiện bắt được; ablation | Bảng số liệu |
+| 6–7 | Đo F1 trên SumMe, TVSum và QFVS, đối chiếu khung trên VSUMM, đo tỉ lệ sự kiện trên tập con ActivityNet Captions và chạy ablation | Bảng kết quả riêng cho từng bộ, có uniform và random trên cùng video và cùng K |
 | 8 | API và web app | Phần mềm dùng được |
 | 9 | Chế độ chất lượng (điểm LLM) nếu kịp; Docker; README | Bản đóng gói |
 | 10 | Demo trên video camera dài, slide | Bàn giao |
@@ -317,4 +341,12 @@ Phạm vi để dành cho sau (không làm trong 2 tuần): xử lý luồng cam
 
 ### 10.6. Bộ dữ liệu
 
-SumMe, TVSum, VSUMM, QFVS, ActivityNet Captions: cần bổ sung đường dẫn tải chính thức và giấy phép sử dụng.
+| Bộ dữ liệu | Nguồn | Dữ liệu và lưu ý truy cập |
+|---|---|---|
+| SumMe | [Trang gốc của Michael Gygli](https://gyglim.github.io/me/vsum/index.html) · [Bản lưu trên Zenodo](https://zenodo.org/records/4884870) | Chưa truy cập được trang gốc. Bản lưu gộp SumMe và TVSum, cần đối chiếu phiên bản và giấy phép trước khi dùng. |
+| TVSum | [Kho của tác giả](https://github.com/yalesong/tvsum) · [Thư mục tải tại MIT CSAIL](https://people.csail.mit.edu/yalesong/tvsum/) | Gói `tvsum50_ver_1_1.tgz` gồm video và điểm quan trọng. Tác giả ghi video dùng giấy phép CC BY 3.0. |
+| VSUMM | [Kho của Sandra Avila và cộng sự](https://github.com/sandraavila/vsumm) | Có liên kết tải dữ liệu, bản tóm tắt của người xem và công cụ đánh giá CUS. Kiểm tra điều kiện sử dụng của từng tập video. |
+| QFVS | [Bài báo gốc](https://arxiv.org/abs/1707.04960) · [Bảng tải của UniVTG](https://github.com/showlab/UniVTG/blob/main/install.md) | UniVTG cung cấp nhãn và đặc trưng trích sẵn. Chưa xác minh được nguồn tải video gốc UT Egocentric để chạy các phương pháp cần giải mã video. |
+| ActivityNet Captions | [Trang dự án tại Stanford](https://cs.stanford.edu/people/ranjaykrishna/densevid/) | Tải chú thích sự kiện có mốc thời gian. Cần lấy video tương ứng riêng và cố định danh sách video thuộc tập validation trước khi so sánh. |
+
+Kiểm tra điều kiện sử dụng của video và nhãn tại từng nguồn trước khi tải. Lưu dữ liệu theo [cấu trúc thư mục nội bộ](data/README.md) và không đưa vào Git.
