@@ -33,7 +33,7 @@ Trạng thái: `todo` / `doing` / `done` / `cut`.
 
 | ID | Story | Ưu tiên | Ngày | Trạng thái |
 |---|---|---|---|---|
-| US-07 | Là người đánh giá, tôi chạy được FFmpeg, PySceneDetect, PyMovieprint qua cùng interface và cùng K với phương pháp đề xuất | Must | 5 | doing (đã chạy FFmpeg và PySceneDetect thật qua test; chưa có kiểm chứng tái lập cho PyMoviePrint thật) |
+| US-07 | Là người đánh giá, tôi chạy được FFmpeg, PySceneDetect, PyMovieprint qua cùng interface và cùng K với phương pháp đề xuất | Must | 5 | done (FFmpeg, PySceneDetect, PyMoviePrint đã chạy thật; test chạy trong container `vidsum-test`) |
 | US-08 | Là người đánh giá, tôi chạy một lệnh để so sánh các phương pháp theo F1 trên SumMe, TVSum và QFVS, cùng độ chính xác và độ bao phủ khi ghép khung trên VSUMM | Must | 6–7 | todo |
 | US-09 | Là người đánh giá, tôi đo được tỉ lệ sự kiện bắt được trên một tập con cố định của ActivityNet Captions | Should | 6–7 | todo |
 | US-10 | Là người đánh giá, tôi chạy ablation (λ, CLIP vs SigLIP, nhanh vs chất lượng) | Should | 7 | todo |
@@ -157,7 +157,7 @@ trong `tmp_path`, dùng `pytest.importorskip("cv2")`).
 
 ### US-07. Chạy FFmpeg, PySceneDetect, PyMovieprint qua cùng interface và cùng K
 
-**Ưu tiên:** Must | **Ngày:** 5 | **Trạng thái:** doing
+**Ưu tiên:** Must | **Ngày:** 5 | **Trạng thái:** done
 
 **Hợp đồng:** mỗi adapter là một `FrameSelector` (`selectors/base.py`), đặt trong
 `selectors/adapters/`. Công cụ ngoài làm việc trên **file video**, nên adapter đọc đường dẫn từ
