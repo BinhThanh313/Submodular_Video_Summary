@@ -1,0 +1,15 @@
+# Lớp phủ GPU cho worker (docs/adr/0005). Cần driver NVIDIA và NVIDIA Container Toolkit
+# (Docker Desktop trên Windows dùng WSL2 đã hỗ trợ sẵn). Chạy:
+#   docker compose -f docker-compose.yml -f docker-compose.gpu.yml up --build
+# Máy không có GPU cứ dùng `docker compose up` như bình thường (worker chạy CPU).
+services:
+  worker:
+    build: { context: ., target: worker-gpu }
+    image: vidsum-worker:gpu
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]

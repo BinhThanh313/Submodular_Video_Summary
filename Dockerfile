@@ -1,5 +1,6 @@
 # syntax=docker/dockerfile:1.7
-# Một Dockerfile multi-stage, ba target: `api` (nhẹ), `worker` (ffmpeg, opencv, torch CPU: docs/adr/0003) và `test` (thêm dev, baselines).
+# Một Dockerfile multi-stage, bốn target: `api` (nhẹ), `worker` (ffmpeg, opencv, torch CPU: docs/adr/0003),
+# `worker-gpu` (như worker nhưng torch CUDA 12.8: docs/adr/0005) và `test` (thêm dev, baselines).
 
 FROM python:3.12-slim AS uv-builder
 COPY --from=ghcr.io/astral-sh/uv:0.5 /uv /bin/uv
@@ -20,15 +21,23 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 # ---------- Builder: Worker ----------
 FROM uv-builder AS worker-builder
 RUN --mount=type=cache,target=/root/.cache/uv \
-    uv sync --frozen --no-dev --no-install-project --extra server --extra pipeline
+    uv sync --frozen --no-dev --no-install-project --extra server --extra pipeline --extra cpu
 COPY src ./src
 RUN --mount=type=cache,target=/root/.cache/uv \
-    uv sync --frozen --no-dev --no-editable --extra server --extra pipeline
+    uv sync --frozen --no-dev --no-editable --extra server --extra pipeline --extra cpu
+
+# ---------- Builder: Worker GPU ----------
+FROM uv-builder AS worker-gpu-builder
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv sync --frozen --no-dev --no-install-project --extra server --extra pipeline --extra cuda
+COPY src ./src
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv sync --frozen --no-dev --no-editable --extra server --extra pipeline --extra cuda
 
 # ---------- Builder: Test ----------
 FROM worker-builder AS test-builder
 RUN --mount=type=cache,target=/root/.cache/uv \
-    uv sync --frozen --no-editable --group dev --extra server --extra pipeline --extra baselines
+    uv sync --frozen --no-editable --group dev --extra server --extra pipeline --extra cpu --extra baselines
 
 # ---------- Runtime chung ----------
 FROM python:3.12-slim AS runtime-base
@@ -60,6 +69,12 @@ RUN mkdir -p "$VIDSUM_CACHE_DIR" "$HF_HOME" \
 # ---------- Worker ----------
 FROM worker-base AS worker
 COPY --from=worker-builder /opt/venv /opt/venv
+USER app
+CMD ["arq", "vidsum.worker.main.WorkerSettings"]
+
+# ---------- Worker GPU (cần NVIDIA Container Toolkit, xem docker-compose.gpu.yml) ----------
+FROM worker-base AS worker-gpu
+COPY --from=worker-gpu-builder /opt/venv /opt/venv
 USER app
 CMD ["arq", "vidsum.worker.main.WorkerSettings"]
 

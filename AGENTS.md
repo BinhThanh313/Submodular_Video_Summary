@@ -31,6 +31,7 @@ F(S) = λ · Σ_{i∈S} r(i) + (1 − λ) · (1/N) · Σ_{j∈V} max_{i∈S} sim
 ```bash
 uv sync --group dev --extra server      # lõi + API/DB/worker + công cụ dev (không torch)
 uv sync --group dev --extra server --extra pipeline   # thêm opencv + torch + open_clip
+uv sync --group dev --extra server --extra pipeline --extra cuda   # máy có GPU NVIDIA: torch CUDA 12.8 (docs/adr/0005)
 uv run pytest -m "not slow"             # test nhanh (CI chạy lệnh này)
 uv run pytest --cov                     # kèm coverage
 uv run ruff check . && uv run ruff format .
@@ -40,6 +41,7 @@ uv run pre-commit install               # cài hook một lần
 # Hạ tầng (Postgres, Redis, MinIO) — xem docs/adr/0002
 cp .env.example .env
 docker compose up --build               # cả hệ thống; API ở http://localhost:8000/docs
+docker compose -f docker-compose.yml -f docker-compose.gpu.yml up --build   # worker dùng GPU NVIDIA
 docker compose up -d postgres redis minio minio-init   # chỉ hạ tầng, chạy API/worker trên máy
 uv run alembic upgrade head             # áp migration
 uv run alembic revision --autogenerate -m "mo ta"      # sau khi sửa storage/models.py
