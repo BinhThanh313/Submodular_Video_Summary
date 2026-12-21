@@ -286,11 +286,11 @@ Phạm vi để dành cho sau (không làm trong 2 tuần): xử lý luồng cam
 
 ## 9. Rủi ro và giới hạn
 
-- **Có thể không thắng** cách lấy đều theo thời gian: nhiều nghiên cứu cho thấy đây là baseline rất mạnh. Khi đó vẫn báo cáo trung thực tình huống thắng và thua kèm lý do.
-- **Độ mới hạn chế:** kết hợp độ liên quan với độ đa dạng bằng submodular để chọn khung hình đã có nhiều bài báo. Đóng góp chính của dự án là sản phẩm dùng được, đánh giá so với công cụ thật, và tập trung vào ngách video dài quay liền. Chưa kiểm tra kỹ xem đã có ai kết hợp "điểm LLM + chọn bằng submodular" hay chưa.
-- **Giao thức đánh giá SumMe, TVSum có vấn đề đã biết**, nên không chỉ dựa vào hai bộ này.
-- **Chi phí:** facility location cần ma trận N×N; video rất dài cần làm thưa bằng k láng giềng gần nhất (FAISS).
-- **Mã nguồn gốc** Dự án không phụ thuộc vào mã nguồn này: lõi được cài lại theo công thức và tự kiểm chứng bằng test.
+- **Có thể thua baseline `uniform`** (chọn K khung cách đều nhau theo thời gian). Nhiều nghiên cứu cho thấy baseline này rất mạnh. Nếu thua, vẫn báo cáo kết quả kèm lý do.
+- **Độ mới hạn chế.** Kết hợp độ liên quan với độ đa dạng bằng submodular đã có nhiều bài báo. Đóng góp chính của dự án là sản phẩm dùng được, đánh giá so với công cụ thật, và tập trung vào video dài quay liền. Chưa kiểm tra xem đã có ai kết hợp "điểm LLM + chọn bằng submodular" hay chưa.
+- **SumMe và TVSum có giao thức đánh giá với vấn đề đã biết,** nên không chỉ dựa vào hai bộ này.
+- **Chi phí bộ nhớ.** Facility location cần ma trận N×N; video rất dài phải làm thưa bằng k láng giềng gần nhất (FAISS).
+- **Mã nguồn gốc.** Dự án không phụ thuộc vào mã nguồn của nghiên cứu gốc (MRSC-D): lõi được cài lại theo công thức và tự kiểm chứng bằng test.
 
 ## 10. Tài liệu tham khảo
 
