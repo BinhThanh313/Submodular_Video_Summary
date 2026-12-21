@@ -19,7 +19,7 @@ uv run pytest -m "not slow"
 
 ### Tóm tắt video và xuất mốc thời gian (US-17)
 
-Cài bằng `uv sync --locked --extra video --extra features`. Chạy ví dụ trong môi trường
+Cài bằng `uv sync --locked --extra pipeline`. Chạy ví dụ trong môi trường
 vừa cài. Lần đầu có thể cần tải trọng số. Đổi đường dẫn video cho phù hợp.
 
 ```python

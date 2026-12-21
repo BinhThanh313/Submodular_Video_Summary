@@ -30,7 +30,7 @@ F(S) = λ · Σ_{i∈S} r(i) + (1 − λ) · (1/N) · Σ_{j∈V} max_{i∈S} sim
 
 ```bash
 uv sync --group dev --extra server      # lõi + API/DB/worker + công cụ dev (không torch)
-uv sync --group dev --extra server --extra features   # thêm torch + open_clip
+uv sync --group dev --extra server --extra pipeline   # thêm opencv + torch + open_clip
 uv run pytest -m "not slow"             # test nhanh (CI chạy lệnh này)
 uv run pytest --cov                     # kèm coverage
 uv run ruff check . && uv run ruff format .

@@ -10,13 +10,17 @@ dependencies = [
 
 [project.optional-dependencies]
 # Tầng ngoài: cài theo nhu cầu, lõi (objectives/optimizers) không cần các gói này.
-video = ["opencv-python-headless>=4.9", "pydantic-settings>=2.2"]
+video = ["opencv-python-headless>=4.9"]
 features = [
     "torch>=2.2",
     "torchvision>=0.17",    # khai báo trực tiếp để [tool.uv.sources] ép cùng bản build CPU với torch
     "open_clip_torch>=2.24",
     "transformers>=4.40",   # tokenizer của SigLIP (open_clip không khai báo mặc định)
     "sentencepiece>=0.2",
+]
+pipeline = [
+    "vidsum[video,features]",
+    "pydantic-settings>=2.2",
 ]
 ann = ["faiss-cpu>=1.8"]
 baselines = ["scenedetect>=0.6"]

@@ -33,7 +33,7 @@ USER root
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ffmpeg \
     && rm -rf /var/lib/apt/lists/*
-RUN uv sync --frozen --no-dev --extra server --extra video --extra features
+RUN uv sync --frozen --no-dev --extra server --extra pipeline
 # Thư mục ghi được cho app: cache đặc trưng và trọng số HuggingFace (compose gắn volume lên đây).
 ENV VIDSUM_CACHE_DIR=/var/cache/vidsum/features \
     HF_HOME=/var/cache/huggingface

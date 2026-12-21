@@ -3643,6 +3643,17 @@ features = [
     { name = "torchvision", version = "0.29.2+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "sys_platform == 'linux'" },
     { name = "transformers" },
 ]
+pipeline = [
+    { name = "open-clip-torch" },
+    { name = "opencv-python-headless" },
+    { name = "pydantic-settings" },
+    { name = "sentencepiece" },
+    { name = "torch", version = "2.16.0", source = { registry = "https://pypi.org/simple" }, marker = "sys_platform != 'linux'" },
+    { name = "torch", version = "2.16.0+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "sys_platform == 'linux'" },
+    { name = "torchvision", version = "0.29.2", source = { registry = "https://pypi.org/simple" }, marker = "sys_platform != 'linux'" },
+    { name = "torchvision", version = "0.29.2+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "sys_platform == 'linux'" },
+    { name = "transformers" },
+]
 server = [
     { name = "alembic" },
     { name = "arq" },
@@ -3656,7 +3667,6 @@ server = [
 ]
 video = [
     { name = "opencv-python-headless" },
-    { name = "pydantic-settings" },
 ]
 
 [package.dev-dependencies]
@@ -3682,8 +3692,8 @@ requires-dist = [
     { name = "open-clip-torch", marker = "extra == 'features'", specifier = ">=2.24" },
     { name = "opencv-python-headless", marker = "extra == 'video'", specifier = ">=4.9" },
     { name = "psycopg", extras = ["binary"], marker = "extra == 'server'", specifier = ">=3.1" },
+    { name = "pydantic-settings", marker = "extra == 'pipeline'", specifier = ">=2.2" },
     { name = "pydantic-settings", marker = "extra == 'server'", specifier = ">=2.2" },
-    { name = "pydantic-settings", marker = "extra == 'video'", specifier = ">=2.2" },
     { name = "python-multipart", marker = "extra == 'server'", specifier = ">=0.0.9" },
     { name = "pyyaml", marker = "extra == 'config'", specifier = ">=6.0" },
     { name = "scenedetect", marker = "extra == 'baselines'", specifier = ">=0.6" },
@@ -3696,8 +3706,9 @@ requires-dist = [
     { name = "torchvision", marker = "sys_platform != 'linux' and extra == 'features'", specifier = ">=0.17" },
     { name = "transformers", marker = "extra == 'features'", specifier = ">=4.40" },
     { name = "uvicorn", extras = ["standard"], marker = "extra == 'server'", specifier = ">=0.29" },
+    { name = "vidsum", extras = ["video", "features"], marker = "extra == 'pipeline'" },
 ]
-provides-extras = ["video", "features", "ann", "baselines", "server", "app", "config"]
+provides-extras = ["video", "features", "pipeline", "ann", "baselines", "server", "app", "config"]
 
 [package.metadata.requires-dev]
 dev = [

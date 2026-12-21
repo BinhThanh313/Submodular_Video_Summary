@@ -9,7 +9,7 @@ __version__ = "0.1.0"
 
 
 def summarize(video_path: str, k: int, query: str | None = None) -> Selection:
-    """Chọn tối đa k khung (k >= 0) trên máy, cần extras video và features.
+    """Chọn tối đa k khung (k >= 0) trên máy, cần extra pipeline.
 
     Chỉ số tính trên dãy mẫu, theo thứ tự chọn. Truy vấn
     không trống bổ sung điểm CLIP vào độ phủ. Ma trận tương đồng cần

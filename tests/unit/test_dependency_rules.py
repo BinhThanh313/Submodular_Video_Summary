@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import subprocess
 import sys
+import tomllib
+from pathlib import Path
 
 CORE_MODULES = [
     "vidsum.domain",
@@ -54,3 +56,23 @@ def test_api_does_not_import_video_processing_stack() -> None:
         [sys.executable, "-c", code], capture_output=True, text=True, check=True
     ).stdout.strip()
     assert out == "", f"API đang import thư viện xử lý video: {out}"
+
+
+def test_optional_dependency_extras_layout() -> None:
+    """Extra `video` chỉ chứa thư viện đọc video; `pipeline` gộp `video`, `features` và settings."""
+    pyproject_path = Path(__file__).resolve().parents[2] / "pyproject.toml"
+    data = tomllib.loads(pyproject_path.read_text(encoding="utf-8"))
+    optional: dict[str, list[str]] = data["project"]["optional-dependencies"]
+
+    video_deps = [dep.lower() for dep in optional["video"]]
+    assert not any("pydantic-settings" in dep for dep in video_deps)
+    assert any("opencv-python-headless" in dep for dep in video_deps)
+
+    assert "pipeline" in optional
+    pipeline_deps = [dep.lower() for dep in optional["pipeline"]]
+    assert any("pydantic-settings" in dep for dep in pipeline_deps)
+    assert any("vidsum[" in dep and "video" in dep and "features" in dep for dep in pipeline_deps)
+
+    server_deps = [dep.lower() for dep in optional["server"]]
+    assert any("pydantic-settings" in dep for dep in server_deps)
+    assert not any("opencv" in dep or "torch" in dep for dep in server_deps)
