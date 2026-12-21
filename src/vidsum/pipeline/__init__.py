@@ -10,9 +10,18 @@ from vidsum.summary import VideoSummary
 from vidsum.video.opencv_sampler import OpenCVFrameSampler
 
 
-def summarize_video(video_path: str, *, k: int, query: str | None) -> VideoSummary:
-    """Chọn tối đa k khung mẫu bằng LazyGreedy, dùng O(N²) bộ nhớ cho N mẫu."""
-    settings = PipelineSettings()
+def summarize_video(
+    video_path: str,
+    *,
+    k: int,
+    query: str | None,
+    settings: PipelineSettings | None = None,
+) -> VideoSummary:
+    """Chọn tối đa k khung mẫu bằng LazyGreedy, dùng O(N²) bộ nhớ cho N mẫu.
+
+    `settings` được tiêm từ bên gọi (API, worker); để trống thì đọc từ môi trường `VIDSUM_*`.
+    """
+    settings = settings or PipelineSettings()
     extractor = build_extractor(
         settings.feature_backend, model_name=settings.model_name, pretrained=settings.pretrained
     )

@@ -128,6 +128,19 @@ def test_model_settings_from_dotenv_and_environment(
     assert (extractor.model_name, extractor.pretrained) == ("custom", "new")
 
 
+def test_injected_settings_override_environment(
+    video: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    from vidsum.pipeline import summarize_video  # cần cv2, chỉ nạp khi test chạy
+
+    monkeypatch.setenv("VIDSUM_CACHE_DIR", str(tmp_path / "from_env"))
+    injected = PipelineSettings(cache_dir=tmp_path / "injected")
+    with patch.object(ClipExtractor, "encode_images", return_value=np.eye(3)):
+        summarize_video(video, k=1, query=None, settings=injected)
+    assert len(list((tmp_path / "injected").glob("*.npz"))) == 1
+    assert not (tmp_path / "from_env").exists()
+
+
 @pytest.mark.parametrize(("name", "value"), [("SAMPLE_FPS", "0"), ("QUERY_WEIGHT", "1.1")])
 def test_invalid_pipeline_settings_fail_before_decode(
     video: str, monkeypatch: pytest.MonkeyPatch, name: str, value: str
