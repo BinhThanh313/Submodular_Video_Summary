@@ -76,3 +76,33 @@ def test_optional_dependency_extras_layout() -> None:
     server_deps = [dep.lower() for dep in optional["server"]]
     assert any("pydantic-settings" in dep for dep in server_deps)
     assert not any("opencv" in dep or "torch" in dep for dep in server_deps)
+
+
+def test_baselines_uses_headless_opencv_without_gui_opencv() -> None:
+    """Extra `baselines` dùng `opencv-python-headless` qua `video`, không kéo `opencv-python`."""
+    root = Path(__file__).resolve().parents[2]
+    pyproject_data = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))
+    optional: dict[str, list[str]] = pyproject_data["project"]["optional-dependencies"]
+    baselines_deps = [dep.lower() for dep in optional["baselines"]]
+    assert any(dep.startswith("scenedetect>=0.7") for dep in baselines_deps)
+    assert any("vidsum[" in dep and "video" in dep for dep in baselines_deps)
+
+    lock_data = tomllib.loads((root / "uv.lock").read_text(encoding="utf-8"))
+    packages = lock_data["package"]
+    package_names = {pkg["name"] for pkg in packages}
+    assert "opencv-python-headless" in package_names
+
+    # uv vẫn giữ mục metadata [[package]] cho opencv-python trong uv.lock,
+    # nhưng mọi cạnh phụ thuộc và override phải khóa marker sys_platform == 'never'
+    # để không bao giờ được cài đặt.
+    overrides = lock_data.get("manifest", {}).get("overrides", [])
+    assert any(
+        entry.get("name") == "opencv-python" and entry.get("marker") == "sys_platform == 'never'"
+        for entry in overrides
+    )
+    for pkg in packages:
+        for dep in pkg.get("dependencies", []):
+            if dep.get("name") == "opencv-python":
+                assert dep.get("marker") == "sys_platform == 'never'", (
+                    f"{pkg['name']} vẫn kéo opencv-python không bị khóa marker: {dep}"
+                )

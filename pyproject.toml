@@ -23,7 +23,7 @@ pipeline = [
     "pydantic-settings>=2.2",
 ]
 ann = ["faiss-cpu>=1.8"]
-baselines = ["scenedetect>=0.6"]
+baselines = ["scenedetect>=0.7", "vidsum[video]"]
 # Hạ tầng sản phẩm: API + worker + Postgres + Redis + MinIO (xem docs/adr/0002).
 server = [
     "fastapi>=0.110",
@@ -41,6 +41,10 @@ config = ["pyyaml>=6.0"]
 
 [project.scripts]
 vidsum = "vidsum.cli:main"
+
+[tool.uv]
+# scenedetect kéo opencv-python (GUI); bỏ gói này và dùng opencv-python-headless (extra video) để tránh ghi đè cv2 và lỗi trong container.
+override-dependencies = ["opencv-python; sys_platform == 'never'"]
 
 # Image Docker (Linux) dùng torch bản CPU, xem docs/adr/0003; Windows/macOS vẫn lấy từ PyPI.
 [tool.uv.sources]
