@@ -65,7 +65,7 @@ Trạng thái: `todo` / `doing` / `done` / `cut`.
 
 | ID | Story | Ưu tiên | Ngày | Trạng thái |
 |---|---|---|---|---|
-| US-23 | Là người mới, tôi dựng toàn hệ thống bằng `docker compose up` | Must | 9 | done (job đầu tiên mất vài phút vì tải trọng số CLIP) |
+| US-23 | Là người mới, tôi dựng toàn hệ thống bằng `docker compose up` | Must | 9 | done (job đầu tiên mất vài phút vì tải trọng số CLIP; worker GPU tùy chọn: `docker-compose.gpu.yml`, ADR 0005) |
 | US-24 | Là mentor, tôi xem demo trọn luồng trên một video camera dài thật | Must | 10 | todo |
 
 ## Chi tiết

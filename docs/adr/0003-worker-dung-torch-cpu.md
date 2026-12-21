@@ -1,7 +1,7 @@
 # 0003. Image worker dùng torch bản CPU
 
 - **Ngày:** 2026-12-21
-- **Trạng thái:** Chấp nhận
+- **Trạng thái:** Chấp nhận (image `worker` mặc định vẫn CPU; GPU tùy chọn bổ sung ở [ADR 0005](0005-worker-gpu-tuy-chon.md))
 
 ## Bối cảnh
 

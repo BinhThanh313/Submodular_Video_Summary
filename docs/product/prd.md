@@ -77,14 +77,14 @@ Chi tiết ở [README mục 9](../../README.md). Tóm tắt:
 - Có thể không thắng cách lấy đều theo thời gian: vẫn báo cáo trung thực kèm lý do.
 - Ma trận N×N tốn bộ nhớ với video rất dài: cần làm thưa bằng kNN.
 - Giấy phép dữ liệu: chỉ dùng cho nghiên cứu nội bộ, không phân phối lại (xem [data/README.md](../../data/README.md)).
-- Chưa rõ có dùng được GPU hay không: ảnh hưởng thời gian xử lý và cách đóng gói worker.
+- GPU là tùy chọn (ADR 0005): trích đặc trưng nhanh hơn khoảng 8,3 lần trên RTX 3050 Laptop, nhưng máy không có GPU vẫn chạy được bằng CPU; số đo NFR phải ghi rõ chế độ.
 
 ## 7. Câu hỏi mở
 
 | # | Câu hỏi | Chốt khi |
 |---|---|---|
 | Q1 | Độ dài video tối đa hỗ trợ? | Ngày 1, sau khi đo thời gian trích đặc trưng |
-| Q2 | Worker chạy CPU hay GPU? | Ngày 2 (ADR) |
+| Q2 | Worker chạy CPU hay GPU? | **Đã chốt** ([ADR 0003](../adr/0003-worker-dung-torch-cpu.md), [0005](../adr/0005-worker-gpu-tuy-chon.md)): mặc định CPU, GPU tùy chọn qua `docker-compose.gpu.yml` |
 | Q3 | Dữ liệu "phi thương mại" có dùng được khi làm trong thời gian thực tập không? | Hỏi mentor, ngày 1 |
 | Q4 | Video người dùng tải lên được giữ bao lâu? | Trước ngày 8 |
 | Q5 | Giá trị mặc định của K và λ? | Sau ablation, ngày 7 |

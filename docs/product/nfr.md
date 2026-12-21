@@ -3,6 +3,8 @@
 Các mục `TBD` được chốt bằng **số đo thật** (ngày 1–2), không ước đoán.
 Khi chốt, ghi rõ máy đo (CPU/GPU, RAM) và video dùng để đo.
 
+Số đo một phần (chỉ bước mã hóa CLIP ViT-B-32, batch 32, 270 khung 480x320, chưa tính giải mã video và bước chọn; chi tiết ở [ADR 0005](../adr/0005-worker-gpu-tuy-chon.md)): CPU 22,9 khung/giây; GPU RTX 3050 Laptop 6 GB 190 khung/giây. Chưa đủ để chốt NFR-01.
+
 | ID | Hạng mục | Yêu cầu | Đo / kiểm bằng | Trạng thái |
 |---|---|---|---|---|
 | NFR-01 | Hiệu năng | Thời gian xử lý mỗi giờ video, chế độ nhanh: ≤ `TBD` phút | Benchmark trên video camera dài, ghi vào `benchmarks/results/` | TBD (ngày 1–2) |
