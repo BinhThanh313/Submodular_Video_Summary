@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
+from typing import Any
 
 import pytest
 from sqlalchemy import create_engine
@@ -109,3 +110,38 @@ def test_feature_cache_put_is_idempotent(session: Session) -> None:
     assert entry is not None
     assert entry.storage_uri == "s3://b/new.npy"
     assert repo.get(key[0], "siglip", 1.0) is None
+
+
+def test_video_set_stats_updates_metadata(session: Session) -> None:
+    videos = VideoRepository(session)
+    video = videos.add(filename="cam.mp4", storage_uri="s3://b/cam.mp4", sha256="e" * 64)
+    session.commit()
+
+    videos.set_stats(video, n_frames=120, duration_s=59.5, fps_sampled=2.0)
+    session.commit()
+
+    loaded = videos.get(video.id)
+    assert loaded is not None
+    assert loaded.n_frames == 120
+    assert loaded.duration_s == pytest.approx(59.5)
+    assert loaded.fps_sampled == pytest.approx(2.0)
+
+
+@pytest.mark.parametrize(
+    ("kwargs", "field"),
+    [
+        ({"n_frames": -1, "duration_s": 1.0}, "n_frames"),
+        ({"n_frames": 3, "duration_s": -0.5}, "duration_s"),
+        ({"n_frames": 3, "duration_s": float("nan")}, "duration_s"),
+        ({"n_frames": 3, "duration_s": 1.0, "fps_sampled": 0.0}, "fps_sampled"),
+        ({"n_frames": 3, "duration_s": 1.0, "fps_sampled": -1.0}, "fps_sampled"),
+    ],
+)
+def test_video_set_stats_rejects_invalid_values(
+    session: Session, kwargs: dict[str, Any], field: str
+) -> None:
+    videos = VideoRepository(session)
+    video = videos.add(filename="cam.mp4", storage_uri="s3://b/cam.mp4", sha256="1" * 64)
+
+    with pytest.raises(ValueError, match=field):
+        videos.set_stats(video, **kwargs)

@@ -21,6 +21,7 @@ from vidsum.settings import Settings
 from vidsum.storage.blob import LocalBlobStore
 from vidsum.storage.db import make_engine, make_session_factory
 from vidsum.storage.models import Base
+from vidsum.storage.repositories import VideoRepository
 from vidsum.worker.main import summarize_job
 
 
@@ -222,3 +223,61 @@ def test_summarize_job_runs_pipeline_off_the_event_loop_thread() -> None:
     loop_thread = asyncio.run(scenario())
 
     assert seen["worker_thread"] != loop_thread
+
+
+def test_worker_downloads_video_using_storage_uri_with_non_default_key(env: _WorkerEnv) -> None:
+    """Worker phải tải blob theo video.storage_uri, không tự suy ra từ sha256/suffix."""
+    custom_key = "legacy/custom_clip.avi"
+    custom_uri = env.blob_store.put_file(custom_key, env.video_path)
+
+    ctx, engine = _worker_ctx(env)
+    try:
+        with ctx["session_factory"]() as session:
+            custom_video = VideoRepository(session).add(
+                filename="custom_clip.avi",
+                storage_uri=custom_uri,
+                sha256="b" * 64,
+            )
+            custom_video_id = str(custom_video.id)
+            session.commit()
+
+        created = env.client.post("/v1/summarize", json={"video_id": custom_video_id, "k": 2})
+        assert created.status_code == 202
+        job_id = created.json()["job_id"]
+
+        with patch.object(ClipExtractor, "encode_images", return_value=np.eye(3)):
+            asyncio.run(summarize_job(ctx, job_id))
+    finally:
+        engine.dispose()
+
+    body = env.client.get(f"/v1/jobs/{job_id}").json()
+    assert body["status"] == "done"
+    assert len(body["frames"]) == 2
+
+
+def test_worker_populates_video_stats_on_job_completion(env: _WorkerEnv) -> None:
+    """Sau khi job done, GET /v1/videos/{id} trả n_frames, duration_s (khung cuối) và fps."""
+    before = env.client.get(f"/v1/videos/{env.video_id}").json()
+    assert before["n_frames"] is None
+    assert before["duration_s"] is None
+    assert before["fps_sampled"] is None
+
+    created = env.client.post("/v1/summarize", json={"video_id": env.video_id, "k": 1})
+    assert created.status_code == 202
+    job_id = created.json()["job_id"]
+
+    ctx, engine = _worker_ctx(env)
+    try:
+        with patch.object(ClipExtractor, "encode_images", return_value=np.eye(3)):
+            asyncio.run(summarize_job(ctx, job_id))
+    finally:
+        engine.dispose()
+
+    job_body = env.client.get(f"/v1/jobs/{job_id}").json()
+    assert job_body["status"] == "done"
+    assert len(job_body["frames"]) == 1
+
+    after = env.client.get(f"/v1/videos/{env.video_id}").json()
+    assert after["n_frames"] == 3
+    assert after["duration_s"] == pytest.approx(2.0)
+    assert after["fps_sampled"] == pytest.approx(1.0)

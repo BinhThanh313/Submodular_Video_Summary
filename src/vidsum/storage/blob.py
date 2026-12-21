@@ -9,6 +9,8 @@ import re
 import shutil
 from pathlib import Path
 from typing import TYPE_CHECKING, Protocol
+from urllib.parse import urlparse
+from urllib.request import url2pathname
 
 import boto3
 
@@ -31,6 +33,10 @@ class BlobStore(Protocol):
     def get_bytes(self, key: str) -> bytes: ...
 
     def download_file(self, key: str, dest: Path) -> None: ...
+
+    def key_from_uri(self, uri: str) -> str:
+        """Tách khóa blob từ URI do chính store này tạo ra."""
+        ...
 
 
 def _check_key(key: str) -> str:
@@ -84,6 +90,27 @@ class LocalBlobStore:
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(source, dest)
 
+    def key_from_uri(self, uri: str) -> str:
+        """Tách khóa blob tương đối từ `file://` URI thuộc thư mục gốc của store."""
+        parsed = urlparse(uri)
+        if parsed.scheme != "file" or parsed.netloc not in ("", "localhost"):
+            raise ValueError(
+                f"URI không hợp lệ cho LocalBlobStore ({uri!r}); cần định dạng file:// cục bộ"
+            )
+        if not parsed.path or parsed.query or parsed.fragment:
+            raise ValueError(
+                f"URI cục bộ không hợp lệ ({uri!r}); thiếu đường dẫn hoặc chứa query/fragment"
+            )
+        target = Path(url2pathname(parsed.path)).resolve()
+        root = self._root.resolve()
+        try:
+            relative = target.relative_to(root)
+        except ValueError as exc:
+            raise ValueError(f"URI {uri!r} nằm ngoài thư mục gốc của LocalBlobStore") from exc
+        if not relative.parts:
+            raise ValueError(f"URI {uri!r} trỏ tới thư mục gốc, không chứa khóa blob")
+        return _check_key(relative.as_posix())
+
 
 class S3BlobStore:
     def __init__(self, client: S3Client, bucket: str) -> None:
@@ -123,6 +150,13 @@ class S3BlobStore:
     def download_file(self, key: str, dest: Path) -> None:
         dest.parent.mkdir(parents=True, exist_ok=True)
         self._client.download_file(self._bucket, _check_key(key), str(dest))
+
+    def key_from_uri(self, uri: str) -> str:
+        """Tách khóa blob từ `s3://<bucket>/<key>` URI thuộc bucket của store."""
+        prefix = f"s3://{self._bucket}/"
+        if not uri.startswith(prefix):
+            raise ValueError(f"URI không hợp lệ cho S3BlobStore ({uri!r}); cần tiền tố {prefix!r}")
+        return _check_key(uri.removeprefix(prefix))
 
 
 def build_blob_store(settings: Settings) -> BlobStore:

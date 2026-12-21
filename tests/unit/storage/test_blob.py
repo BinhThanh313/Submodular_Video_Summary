@@ -126,3 +126,102 @@ def test_s3_blob_rejects_path_traversal() -> None:
 
     with pytest.raises(ValueError, match="key"):
         store.put_bytes("../escape", b"x")
+
+
+@pytest.mark.parametrize(
+    "key",
+    ["clip.mp4", "videos/nested/cam_01.mp4", "legacy/my video clip.avi"],
+)
+def test_local_blob_key_from_uri_roundtrip(tmp_path: Path, key: str) -> None:
+    store = LocalBlobStore(tmp_path / "blobs")
+    source = tmp_path / "source.bin"
+    source.write_bytes(b"payload")
+
+    uri_bytes = store.put_bytes(key, b"data")
+    uri_file = store.put_file(key, source)
+
+    assert store.key_from_uri(uri_bytes) == key
+    assert store.key_from_uri(uri_file) == key
+
+
+def test_local_blob_key_from_uri_handles_relative_root(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    store = LocalBlobStore(Path("relative_blobs"))
+    uri = store.put_bytes("legacy/sample.avi", b"data")
+
+    assert store.key_from_uri(uri) == "legacy/sample.avi"
+
+
+@pytest.mark.parametrize(
+    "bad_uri",
+    [
+        "s3://bucket/videos/a.mp4",
+        "file://evil/share/a.mp4",
+        "file://",
+        "file:///tmp/a.mp4?token=1",
+        "file:///tmp/a.mp4#frag",
+    ],
+)
+def test_local_blob_key_from_uri_rejects_invalid_uri(tmp_path: Path, bad_uri: str) -> None:
+    store = LocalBlobStore(tmp_path / "blobs")
+
+    with pytest.raises(ValueError, match="URI"):
+        store.key_from_uri(bad_uri)
+
+
+def test_local_blob_key_from_uri_rejects_root_and_outside_paths(tmp_path: Path) -> None:
+    root = tmp_path / "blobs"
+    store = LocalBlobStore(root)
+    outside = tmp_path / "outside.mp4"
+    outside.write_bytes(b"x")
+    traversal_uri = f"{root.resolve().as_uri()}/../outside.mp4"
+
+    with pytest.raises(ValueError, match="thư mục gốc"):
+        store.key_from_uri(root.resolve().as_uri())
+    with pytest.raises(ValueError, match="ngoài thư mục gốc"):
+        store.key_from_uri(outside.resolve().as_uri())
+    with pytest.raises(ValueError, match="ngoài thư mục gốc"):
+        store.key_from_uri(traversal_uri)
+
+
+def test_local_blob_key_from_uri_rejects_query_or_fragment_on_valid_path(tmp_path: Path) -> None:
+    store = LocalBlobStore(tmp_path / "blobs")
+    uri = store.put_bytes("videos/a.mp4", b"data")
+
+    with pytest.raises(ValueError, match="query/fragment"):
+        store.key_from_uri(f"{uri}?x=1")
+    with pytest.raises(ValueError, match="query/fragment"):
+        store.key_from_uri(f"{uri}#part")
+
+
+@pytest.mark.parametrize("key", ["clip.mp4", "videos/nested/cam_01.mp4", "legacy/my video.avi"])
+def test_s3_blob_key_from_uri_roundtrip(tmp_path: Path, key: str) -> None:
+    store = S3BlobStore(_FakeS3Client(), "bucket")  # type: ignore[arg-type]  # client giả
+    source = tmp_path / "source.bin"
+    source.write_bytes(b"video")
+
+    uri_bytes = store.put_bytes(key, b"data")
+    uri_file = store.put_file(key, source)
+
+    assert store.key_from_uri(uri_bytes) == key
+    assert store.key_from_uri(uri_file) == key
+
+
+@pytest.mark.parametrize(
+    "bad_uri",
+    [
+        "file:///tmp/a.mp4",
+        "s3://other/a.mp4",
+        "s3://bucket/",
+        "s3://bucket//etc/passwd",
+        "s3://bucket/../escape",
+        "s3://bucket/a/../../escape",
+    ],
+)
+def test_s3_blob_key_from_uri_rejects_invalid_uri(bad_uri: str) -> None:
+    store = S3BlobStore(_FakeS3Client(), "bucket")  # type: ignore[arg-type]  # client giả
+
+    with pytest.raises(ValueError, match=r"(URI|key)"):
+        store.key_from_uri(bad_uri)

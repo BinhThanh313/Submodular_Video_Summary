@@ -9,6 +9,7 @@ import uuid
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
+from math import isfinite
 from typing import Any
 
 from sqlalchemy import select
@@ -57,6 +58,26 @@ class VideoRepository:
 
     def find_by_sha256(self, sha256: str) -> Video | None:
         return self._s.scalars(select(Video).where(Video.sha256 == sha256).limit(1)).first()
+
+    def set_stats(
+        self,
+        video: Video,
+        *,
+        n_frames: int,
+        duration_s: float | None,
+        fps_sampled: float | None = None,
+    ) -> None:
+        """Cập nhật số khung lấy mẫu, thời lượng và fps lấy mẫu của video (không commit)."""
+        if n_frames < 0:
+            raise ValueError(f"n_frames phải >= 0, nhận {n_frames}")
+        if duration_s is not None and (not isfinite(duration_s) or duration_s < 0.0):
+            raise ValueError(f"duration_s phải là số hữu hạn >= 0, nhận {duration_s!r}")
+        if fps_sampled is not None and (not isfinite(fps_sampled) or fps_sampled <= 0.0):
+            raise ValueError(f"fps_sampled phải là số hữu hạn > 0, nhận {fps_sampled!r}")
+        video.n_frames = n_frames
+        video.duration_s = duration_s
+        if fps_sampled is not None:
+            video.fps_sampled = fps_sampled
 
 
 class JobRepository:

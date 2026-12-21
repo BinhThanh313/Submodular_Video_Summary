@@ -35,6 +35,11 @@ def summarize_video(
         else SubmodularSelector()
     )
     selection = selector.select(video, k=k, query=text)
+    n_frames = len(video.frames)
+    duration_s = video.frames[-1].timestamp if video.frames else 0.0
     return VideoSummary(
-        selection=selection, frames=tuple(video.frames[index] for index in selection.indices)
+        selection=selection,
+        frames=tuple(video.frames[index] for index in selection.indices),
+        n_frames=n_frames,
+        duration_s=duration_s,
     )

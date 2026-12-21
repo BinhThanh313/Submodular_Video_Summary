@@ -19,7 +19,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from vidsum.pipeline import summarize_video
 from vidsum.settings import Settings, get_settings
-from vidsum.storage.blob import BlobStore, build_blob_store, video_blob_key
+from vidsum.storage.blob import BlobStore, build_blob_store
 from vidsum.storage.db import make_engine, make_session_factory
 from vidsum.storage.models import JobStatus, SummaryFrame
 from vidsum.storage.repositories import JobRepository, VideoRepository
@@ -37,11 +37,20 @@ def _mark_job_failed(session_factory: sessionmaker[Session], job_id: uuid.UUID, 
 
 @dataclass(frozen=True)
 class _PipelineTask:
-    video_sha256: str
+    video_storage_uri: str
     video_filename: str
     k: int
     query: str | None
     lam: float
+
+
+@dataclass(frozen=True)
+class _PipelineResult:
+    objective_value: float
+    runtime_ms: int
+    frames: tuple[SummaryFrame, ...]
+    n_frames: int | None
+    duration_s: float | None
 
 
 def _execute_pipeline(
@@ -49,11 +58,10 @@ def _execute_pipeline(
     *,
     blob_store: BlobStore,
     settings: Settings,
-) -> tuple[float, int, list[SummaryFrame]]:
+) -> _PipelineResult:
     started = time.perf_counter()
     safe_name = Path(task.video_filename).name or "video.mp4"
-    suffix = Path(safe_name).suffix or ".mp4"
-    blob_key = video_blob_key(task.video_sha256, suffix)
+    blob_key = blob_store.key_from_uri(task.video_storage_uri)
     job_settings = settings.model_copy(update={"query_weight": task.lam})
 
     with tempfile.TemporaryDirectory(prefix="vidsum_job_") as tmpdir:
@@ -65,7 +73,7 @@ def _execute_pipeline(
 
     runtime_ms = max(0, int((time.perf_counter() - started) * 1000))
     objective_value = float(sum(summary.selection.gains))
-    frames = [
+    frames = tuple(
         SummaryFrame(
             rank=rank,
             frame_index=frame.index,
@@ -76,8 +84,14 @@ def _execute_pipeline(
         for rank, (frame, gain) in enumerate(
             zip(summary.frames, summary.selection.gains, strict=True)
         )
-    ]
-    return objective_value, runtime_ms, frames
+    )
+    return _PipelineResult(
+        objective_value=objective_value,
+        runtime_ms=runtime_ms,
+        frames=frames,
+        n_frames=summary.n_frames,
+        duration_s=summary.duration_s,
+    )
 
 
 def run_summarize_job(
@@ -102,7 +116,7 @@ def run_summarize_job(
             return
         video = VideoRepository(session).get(job.video_id)
         job_k, job_query, job_lam = job.k, job.query, job.lam
-        video_info = (video.sha256, video.filename) if video is not None else None
+        video_info = (video.storage_uri, video.filename) if video is not None else None
         jobs.mark_running(job)
         session.commit()
 
@@ -110,13 +124,13 @@ def run_summarize_job(
         if video_info is None:
             raise ValueError("Không tìm thấy bản ghi video cho job")
         task = _PipelineTask(
-            video_sha256=video_info[0],
+            video_storage_uri=video_info[0],
             video_filename=video_info[1],
             k=job_k,
             query=job_query,
             lam=job_lam,
         )
-        objective_value, runtime_ms, frames = _execute_pipeline(
+        result = _execute_pipeline(
             task,
             blob_store=blob_store,
             settings=settings,
@@ -127,11 +141,19 @@ def run_summarize_job(
             if job is None:
                 logger.warning("Job %s bị xóa trong lúc xử lý; bỏ qua ghi kết quả", job_id)
                 return
+            video = VideoRepository(session).get(job.video_id)
+            if video is not None and result.n_frames is not None:
+                VideoRepository(session).set_stats(
+                    video,
+                    n_frames=result.n_frames,
+                    duration_s=result.duration_s,
+                    fps_sampled=settings.sample_fps,
+                )
             jobs.complete(
                 job,
-                objective_value=objective_value,
-                runtime_ms=runtime_ms,
-                frames=frames,
+                objective_value=result.objective_value,
+                runtime_ms=result.runtime_ms,
+                frames=result.frames,
             )
             session.commit()
     except Exception as exc:

@@ -112,6 +112,39 @@ def test_mismatched_frame_order_is_rejected() -> None:
         VideoSummary(selection=Selection((1,), "submodular"), frames=(Frame(0, 0.0),))
 
 
+def test_video_summary_keeps_backward_compatible_defaults_and_validates_stats() -> None:
+    summary = VideoSummary(selection=Selection((0,), "submodular"), frames=(Frame(0, 0.0),))
+    assert summary.n_frames is None
+    assert summary.duration_s is None
+
+    with pytest.raises(ValueError, match="n_frames"):
+        VideoSummary(
+            selection=Selection((0, 1), "submodular"),
+            frames=(Frame(0, 0.0), Frame(1, 1.0)),
+            n_frames=1,
+        )
+
+    for bad_duration in (-0.1, float("nan"), float("inf")):
+        with pytest.raises(ValueError, match="duration_s"):
+            VideoSummary(
+                selection=Selection((0,), "submodular"),
+                frames=(Frame(0, 0.0),),
+                duration_s=bad_duration,
+            )
+
+
+def test_summarize_with_timestamps_reports_sampled_stats_not_just_selected(video: str) -> None:
+    # Video 6 khung ở 2 fps, lấy mẫu mặc định 1 fps -> 3 khung ở các mốc [0.0, 1.0, 2.0].
+    # Chỉ chọn k=1 (khung 0), nhưng thống kê phải phản ánh toàn bộ 3 khung đã lấy mẫu.
+    with patch.object(ClipExtractor, "encode_images", return_value=np.eye(3)):
+        result = summarize_with_timestamps(video, 1)
+
+    assert len(result.frames) == 1
+    assert result.frames[0].index == 0
+    assert result.n_frames == 3
+    assert result.duration_s == pytest.approx(2.0)
+
+
 def test_model_settings_from_dotenv_and_environment(
     video: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
