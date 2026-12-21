@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1.7
-# Một Dockerfile multi-stage, hai target: `api` (nhẹ) và `worker` (thêm ffmpeg, opencv, torch CPU: docs/adr/0003).
+# Một Dockerfile multi-stage, ba target: `api` (nhẹ), `worker` (ffmpeg, opencv, torch CPU: docs/adr/0003) và `test` (thêm dev, baselines).
 
 FROM python:3.12-slim AS uv-builder
 COPY --from=ghcr.io/astral-sh/uv:0.5 /uv /bin/uv
@@ -25,6 +25,11 @@ COPY src ./src
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --frozen --no-dev --no-editable --extra server --extra pipeline
 
+# ---------- Builder: Test ----------
+FROM worker-builder AS test-builder
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv sync --frozen --no-editable --group dev --extra server --extra pipeline --extra baselines
+
 # ---------- Runtime chung ----------
 FROM python:3.12-slim AS runtime-base
 ENV PATH="/opt/venv/bin:$PATH" \
@@ -41,16 +46,27 @@ USER app
 EXPOSE 8000
 CMD ["uvicorn", "vidsum.api.main:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000"]
 
-# ---------- Worker ----------
-FROM runtime-base AS worker
+# ---------- Runtime Worker / Test (có ffmpeg) ----------
+FROM runtime-base AS worker-base
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ffmpeg \
     && rm -rf /var/lib/apt/lists/*
-COPY --from=worker-builder /opt/venv /opt/venv
 # Thư mục ghi được cho app: cache đặc trưng và trọng số HuggingFace (compose gắn volume lên đây).
 ENV VIDSUM_CACHE_DIR=/var/cache/vidsum/features \
     HF_HOME=/var/cache/huggingface
 RUN mkdir -p "$VIDSUM_CACHE_DIR" "$HF_HOME" \
     && chown -R app:app /var/cache/vidsum /var/cache/huggingface
+
+# ---------- Worker ----------
+FROM worker-base AS worker
+COPY --from=worker-builder /opt/venv /opt/venv
 USER app
 CMD ["arq", "vidsum.worker.main.WorkerSettings"]
+
+# ---------- Test ----------
+FROM worker-base AS test
+COPY --from=test-builder /opt/venv /opt/venv
+COPY pyproject.toml ./
+RUN chown app:app /app
+USER app
+CMD ["pytest"]
