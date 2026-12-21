@@ -13,6 +13,7 @@ import pytest
 
 from vidsum.domain import FloatArray, Image
 from vidsum.features import ClipExtractor, FeatureExtractor, SiglipExtractor
+from vidsum.settings import PipelineSettings
 
 
 @dataclass
@@ -223,6 +224,16 @@ def test_extractor_rejects_blank_configuration(
 ) -> None:
     with pytest.raises(ValueError, match="không được"):
         ClipExtractor(model_name=model_name, pretrained=pretrained, device=device)
+
+
+def test_clip_extractor_default_uses_quickgelu_matching_openai_weights() -> None:
+    extractor = ClipExtractor()
+    settings = PipelineSettings()
+
+    assert extractor.model_name == "ViT-B-32-quickgelu"
+    assert extractor.pretrained == "openai"
+    assert extractor.name == "clip:ViT-B-32-quickgelu/openai"
+    assert extractor.model_name == settings.model_name
 
 
 @pytest.mark.slow

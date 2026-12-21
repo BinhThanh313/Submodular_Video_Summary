@@ -7,7 +7,8 @@ from collections.abc import Sequence
 from vidsum.domain import FloatArray, Image
 from vidsum.features._open_clip import OpenClipEncoder
 
-DEFAULT_CLIP_MODEL = "ViT-B-32"
+# Trọng số OpenAI dùng QuickGELU; khớp với PipelineSettings để tránh cảnh báo lệch cấu hình.
+DEFAULT_CLIP_MODEL = "ViT-B-32-quickgelu"
 DEFAULT_CLIP_PRETRAINED = "openai"
 
 
@@ -37,7 +38,7 @@ class ClipExtractor:
 
     @property
     def model_name(self) -> str:
-        """Tên kiến trúc CLIP trong `open_clip` (ví dụ `ViT-B-32`)."""
+        """Tên kiến trúc CLIP trong `open_clip` (ví dụ `ViT-B-32-quickgelu`)."""
         return self._encoder.model_name
 
     @property

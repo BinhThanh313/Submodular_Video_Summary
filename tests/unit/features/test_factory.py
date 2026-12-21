@@ -21,8 +21,8 @@ def test_build_extractor_returns_clip_extractor_by_default() -> None:
     extractor: FeatureExtractor = build_extractor("clip")
 
     assert isinstance(extractor, ClipExtractor)
-    assert extractor.name == "clip:ViT-B-32/openai"
-    assert extractor.model_name == "ViT-B-32"
+    assert extractor.name == "clip:ViT-B-32-quickgelu/openai"
+    assert extractor.model_name == "ViT-B-32-quickgelu"
     assert extractor.pretrained == "openai"
 
 
