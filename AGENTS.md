@@ -229,7 +229,11 @@ rẽ nhánh hành vi bằng `isinstance` theo lớp cụ thể (dùng đa hình)
 1. Đọc interface và test hiện có của vùng sắp sửa.
 2. Thiết kế: xác định tầng (lõi hay ngoài), interface sẽ hiện thực hoặc dùng. Cần interface mới,
    thư viện mới hoặc đổi kiến trúc thì nêu lý do trước khi viết (ADR nếu ảnh hưởng kiến trúc).
-3. Viết test trước hoặc cùng lúc: test hợp đồng + trường hợp biên.
+3. Viết test **trước** code, theo tiêu chí chấp nhận đã có (mục 8): test hợp đồng + trường hợp biên.
+   Chạy và thấy test **đỏ** đúng lý do (thiếu hành vi, không phải lỗi cú pháp hay import) rồi mới sang bước 4.
+   Test xanh khi chưa có code nghĩa là test không kiểm gì, phải sửa.
+   Ngoại lệ: phần chưa biết cách viết test trước (thăm dò thư viện ngoài, hạ tầng như compose, GPU).
+   Khi đó ghi lý do vào commit, và viết test ngay sau khi hành vi đã rõ, **trước khi báo xong**.
 4. Viết phần code nhỏ nhất để test qua, rồi refactor khi test đang xanh.
 5. Chạy cổng chất lượng (mục 5.2) và báo kết quả bằng số.
 
@@ -280,12 +284,20 @@ mức độ, `file:dòng`, vấn đề, lý do, đề xuất sửa. Mức độ:
 
 ## 8. Quy trình
 
+- **Docs trước, code sau (bắt buộc)**: thứ tự làm một tính năng là
+  (1) tiêu chí chấp nhận trong user-stories.md, (2) schema/endpoint trong api-contract.md nếu đổi API,
+  (3) ADR nếu đổi kiến trúc hoặc thêm phụ thuộc lớn, (4) test, (5) code, (6) cập nhật trạng thái và số đo.
+  Docs của bước 1–3 phải nằm trong commit **riêng, đứng trước** commit code (`git log` phải cho thấy
+  thứ tự đó). Trong lúc code mà phát hiện tiêu chí sai hoặc thiếu: dừng, sửa docs trước (commit riêng,
+  nêu lý do), rồi mới sửa code. Cấm viết tiêu chí/ADR/contract sau khi code đã xong để "hợp thức hóa".
+  Việc không có story (hạ tầng, sửa lỗi nhỏ) thì ghi lý do vào commit; đổi hành vi thì vẫn phải có story.
 - **Làm theo story** trong [docs/product/user-stories.md](docs/product/user-stories.md):
   - Tính năng mới phải gắn với một story. Chưa có story thì **hỏi trước**, không tự thêm phạm vi.
   - Trước khi code một story: viết tiêu chí chấp nhận (Cho / Khi / Thì) vào mục "Chi tiết" theo mẫu;
-    mỗi tiêu chí ứng với ít nhất một test.
+    mỗi tiêu chí ứng với ít nhất một test. Story ở trạng thái `doing` hoặc `done` mà chưa có mục
+    "Chi tiết" là vi phạm quy trình.
   - Làm xong: cập nhật cột Trạng thái, thay `TBD` trong [nfr.md](docs/product/nfr.md) bằng số đo thật.
-  - Đổi endpoint: cập nhật [api-contract.md](docs/product/api-contract.md) trong cùng thay đổi.
+  - Đổi endpoint: cập nhật [api-contract.md](docs/product/api-contract.md) **trước** khi code endpoint.
   - Không tự bịa con số cho các mục `TBD`; chỉ điền khi đã đo.
 - Quyết định kiến trúc quan trọng ghi vào `docs/adr/NNNN-ten-quyet-dinh.md` (mẫu: `docs/adr/0000-template.md`).
 - Commit nhỏ, mỗi commit một ý; message dạng `feat: ...`, `fix: ...`, `test: ...`, `docs: ...`.

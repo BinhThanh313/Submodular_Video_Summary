@@ -8,6 +8,8 @@
 
 ## Checklist (AGENTS.md mục 5.6)
 
+- [ ] Docs trước code: tiêu chí chấp nhận / api-contract / ADR nằm trong commit đứng trước commit code
+
 - [ ] Đúng đắn: trường hợp biên, 4 tính chất toán (mục 4), hợp đồng interface
 - [ ] Kiến trúc: đúng tầng, không vi phạm quy tắc phụ thuộc, phụ thuộc được tiêm
 - [ ] SOLID & pattern theo bảng 5.3 / 5.4, không `if/elif` theo tên phương pháp
