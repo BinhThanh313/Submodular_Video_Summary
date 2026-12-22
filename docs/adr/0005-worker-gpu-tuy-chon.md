@@ -18,6 +18,12 @@ GPU nhanh hơn khoảng 8,3 lần. Đặc trưng CPU và GPU khớp nhau (cosine
 đặc trưng dùng chung được giữa hai chế độ. Con số này mới là bước mã hóa; chưa đo giải mã video và
 bước chọn khung (numpy, chạy CPU nên GPU không giúp được).
 
+Đã kiểm chứng trong container `worker-gpu` (compose có lớp phủ GPU, cùng RTX 3050 Laptop): `torch
+2.11.0+cu128`, `torch.cuda.is_available()` là `True`. Mã hóa 64 khung 320x240 ngẫu nhiên: GPU 0,39
+giây (VRAM đỉnh 814 MB) so với CPU 2,91 giây, nhanh hơn khoảng 7,5 lần. Một job thật qua API (video
+60 giây lấy mẫu 60 khung, k=5, cache đặc trưng trống) hoàn tất trạng thái `done` sau 13,9 giây, gồm cả nạp
+mô hình.
+
 ## Các phương án
 
 1. **Image `worker-gpu` riêng và lớp phủ compose**; torch chọn bằng extra `cpu` hoặc `cuda` (loại trừ
