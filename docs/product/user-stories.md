@@ -238,6 +238,48 @@ Cập nhật `docs/product/api-contract.md` (schema request/response) trong cùn
 **Test tương ứng:** `tests/unit/api/test_videos.py`, `test_summarize_jobs.py`, `tests/unit/worker/` — dùng
 SQLite, `LocalBlobStore`, `JobQueue` giả và extractor giả (không Redis, không CLIP thật).
 
+### US-23. Dựng toàn hệ thống bằng `docker compose up`
+
+**Ưu tiên:** Must | **Ngày:** 9 | **Trạng thái:** done (có hai tiêu chí chưa kiểm, xem cột Bằng chứng)
+
+> **Viết bù sau code** (code `af645f9`, `d3c564f` có trước mục này), vi phạm quy trình docs-first
+> ở AGENTS.md mục 8. Tiêu chí lấy từ câu story, PRD G4 và NFR-12, **không** suy từ cấu hình compose.
+> Tiêu chí nào chưa có bằng chứng thì ghi "chưa kiểm", không sửa tiêu chí cho khớp code.
+
+**Tiêu chí chấp nhận**
+| # | Cho / Khi / Thì | Bằng chứng |
+|---|---|---|
+| 1 | **Cho** máy chỉ có Docker và repo vừa clone, **khi** `cp .env.example .env` rồi `docker compose up --build`, **thì** mọi dịch vụ lên mà không phải cài hay sửa tay gì thêm; `migrate` và `minio-init` kết thúc mã 0 | Chạy tay (commit `95fe736`); chưa có test tự động |
+| 2 | **Cho** hệ thống đã lên, **khi** `GET /health`, **thì** 200 và báo DB kết nối được | `tests/unit/api/test_health.py` (bản chạy trong compose: chạy tay) |
+| 3 | **Cho** hệ thống đã lên, **khi** tải video lên rồi tạo job qua API, **thì** job đi tới `done` và `GET /v1/jobs/{id}` trả khung (đủ luồng US-12 → US-13 qua Postgres, Redis, MinIO, worker thật) | Chạy tay (commit `95fe736`); **chưa có test tự động** |
+| 4 | **Cho** job đầu tiên, **khi** worker tải trọng số CLIP, **thì** chấp nhận chậm vài phút; job sau cùng video dùng lại cache, không tải và không trích lại | Cache đặc trưng có test (`test_worker_reuses_feature_cache_across_two_jobs`); volume `hfcache`, `workercache` kiểm tay |
+| 5 | **Cho** `docker compose down` rồi `up` lại (không `-v`), **thì** video, job, kết quả vẫn còn | **Chưa kiểm** |
+| 6 | **Cho** `.env` không tồn tại hoặc không đổi mật khẩu, **thì** hệ thống vẫn chạy được ở máy dev; mật khẩu chỉ đọc từ biến môi trường, `.env` không được commit | `.env.example` có sẵn; `.gitignore` chặn `.env`; **mật khẩu mặc định `vidsum` còn nằm trong `docker-compose.yml` dạng `${VAR:-vidsum}`**, chấp nhận ở dev, cần đổi khi triển khai thật |
+| 7 | **Cho** máy có GPU NVIDIA, **khi** thêm `-f docker-compose.gpu.yml`, **thì** worker dùng GPU; không thêm thì mặc định vẫn là CPU | ADR 0005 ghi kiểm chứng tay; chưa có test tự động |
+| 8 | **Cho** mọi thay đổi vào `docker-compose.yml`, **khi** CI chạy, **thì** `docker compose config -q` phải qua | `.github/workflows/ci.yml` (chỉ kiểm cú pháp, không dựng thật) |
+
+**Trường hợp biên:** cổng 5432, 6379, 8000, 9000 đã bị chiếm; thiếu RAM khi nạp CLIP; Docker không có
+GPU mà dùng file gpu; chạy lại khi bucket MinIO đã tồn tại (`mc mb --ignore-existing`).
+**Ngoài phạm vi:** triển khai lên cloud, TLS, API key (US-18), web (US-14).
+
+**Lỗ hổng cần xử lý (tiêu chí 1, 3, 5, 7):** chưa có test tự động nào dựng compose thật. Đề xuất:
+một script smoke test (`scripts/smoke_compose.sh` hoặc test `@pytest.mark.slow`) chạy tiêu chí 1–3.
+Viết **mô tả script trước** vào đây, rồi mới code, theo quy trình mới.
+
+**Test tương ứng:** hiện chỉ có tiêu chí 2 và 8 tự động; còn lại kiểm tay.
+
+### Ghi chú rà soát (viết bù) cho US-12, US-13, US-17
+
+Đã đối chiếu từng tiêu chí với test hiện có. **Không phải viết lại code.**
+- **US-17:** tiêu chí 1–5 đều có test trong `tests/unit/test_summarize.py`. Đủ.
+- **US-12:** tiêu chí 1–6 có test trong `tests/unit/api/test_videos.py`; `duration_s`/`n_frames` được kiểm ở
+  `test_worker_populates_video_stats_on_job_completion`. Trường hợp biên **"upload bị ngắt giữa chừng" chưa có test.**
+- **US-13:** tiêu chí 1–7 có test (`test_summarize_jobs.py`, `tests/unit/worker/`); idempotent chỉ được gọi lại
+  hai lần trong `test_worker_completes_job_matching_direct_pipeline` mà **không assert gì riêng** về kết quả
+  lần hai, nên coi là kiểm yếu. Biên "`k > N`" chỉ kiểm ở mức
+  `summarize`, chưa ở mức API/worker.
+- **api-contract.md** (US-12/13) được viết sau code endpoint; schema khớp test hiện có, giữ nguyên.
+
 ## Mẫu
 
 ```markdown
