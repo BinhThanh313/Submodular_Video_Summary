@@ -36,7 +36,30 @@
 
 FR-05 và FR-18 **chưa có story**: còn chờ chốt nên chưa đạt chữ E.
 
-## 3. Tiêu chí chấp nhận: Must
+## 3. Kết quả chấm INVEST
+
+✓ đạt, ? chưa chắc, ✗ chưa đạt. Story có ? phải làm rõ trước khi bắt đầu; ✗ ở chữ I nghĩa là phải xếp sau story mà nó cần.
+
+| Story | I | N | V | E | S | T | Ghi chú |
+|---|---|---|---|---|---|---|---|
+| US-01 | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |
+| US-02 | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | Thử bằng video mẫu, không cần US-01 |
+| US-03 | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | Thử bằng lời thoại mẫu |
+| US-04 | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | Thử bằng ý chính mẫu |
+| US-05a | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | Đã tách từ story dựng video cỡ L; chỉ làm 3 mẫu cảnh đợt 1 |
+| US-05b | ✗ | ✓ | ✓ | ? | ✓ | ✓ | I: cần US-05a. E: thử 2 giọng đọc rồi mới ước lượng |
+| US-06 | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | Thử bằng kịch bản mẫu |
+| US-07 | ✓ | ✓ | ✓ | ✓ | ? | ✓ | S: nếu quá vài ngày, tách "gửi duyệt" và "duyệt" |
+| US-08 | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | Thử bằng bài viết tay; định dạng còn chờ Q5 |
+| US-09 | ✗ | ✓ | ✓ | ✓ | ✓ | ✓ | I: cần US-04 và US-06 |
+| US-10 | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |
+| US-11 | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |
+| US-12 | ✗ | ✓ | ✓ | ✓ | ✓ | ✓ | I: cần US-06, và bạn cùng nhóm hỗ trợ dừng video |
+| US-13 | ✓ | ✓ | ✓ | ? | ✓ | ✓ | E: cách tính "ý quan trọng được giữ" khi không có người liệt kê chưa rõ |
+| US-14 | ✗ | ✓ | ✓ | ✓ | ✓ | ✓ | I: cần US-08 |
+| US-15 | ✓ | ✓ | ✓ | ? | ✓ | ✓ | E: thử phát hiện đổi slide trên 2 video trước |
+
+## 4. Tiêu chí chấp nhận: Must
 
 ### US-01
 1. **Cho** MP4 hợp lệ và đủ thông tin, **khi** bấm tạo bài, **thì** có bài mới ở `processing`.
@@ -85,7 +108,7 @@ FR-05 và FR-18 **chưa có story**: còn chờ chốt nên chưa đạt chữ E
 2. **Cho** bài chưa từng duyệt, **khi** lấy gói, **thì** nhận 409.
 3. **Cho** bài được sửa và duyệt lại, **thì** có phiên bản 2, phiên bản 1 vẫn lấy được và không đổi.
 
-## 4. Tiêu chí chấp nhận: Should (rút gọn)
+## 5. Tiêu chí chấp nhận: Should (rút gọn)
 
 Bổ sung trường hợp biên ngay trước khi làm.
 
