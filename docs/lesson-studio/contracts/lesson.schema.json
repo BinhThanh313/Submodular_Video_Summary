@@ -1,0 +1,328 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Gói bài học 0.1",
+  "description": "Trường lạ được phép có; bên đọc bỏ qua. JSON Schema không kiểm được tham chiếu chéo (answer_id, objective_id, mốc giây): bộ kiểm của xưởng phải kiểm thêm.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "lesson_id",
+    "version",
+    "title",
+    "department",
+    "role",
+    "language",
+    "source",
+    "objectives",
+    "video",
+    "document",
+    "questions"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "0.1"
+    },
+    "lesson_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "department": {
+      "type": "string",
+      "minLength": 1
+    },
+    "role": {
+      "type": "string",
+      "minLength": 1
+    },
+    "language": {
+      "const": "vi"
+    },
+    "source": {
+      "type": "object",
+      "required": [
+        "title",
+        "ref",
+        "license",
+        "language"
+      ],
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "license": {
+          "enum": [
+            "internal",
+            "permitted",
+            "cc_by"
+          ]
+        },
+        "language": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "objectives": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "text"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "minItems": 3,
+      "maxItems": 5
+    },
+    "video": {
+      "type": "object",
+      "required": [
+        "file",
+        "subtitles",
+        "duration_s",
+        "scenes"
+      ],
+      "properties": {
+        "file": {
+          "type": "string",
+          "minLength": 1
+        },
+        "subtitles": {
+          "type": "string",
+          "minLength": 1
+        },
+        "duration_s": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "scenes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/scene"
+          },
+          "minItems": 1
+        }
+      }
+    },
+    "document": {
+      "type": "object",
+      "required": [
+        "file"
+      ],
+      "properties": {
+        "file": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "questions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/question"
+      },
+      "minItems": 3
+    }
+  },
+  "$defs": {
+    "source": {
+      "type": "object",
+      "required": [
+        "start_s",
+        "end_s",
+        "quote"
+      ],
+      "properties": {
+        "start_s": {
+          "type": "number",
+          "minimum": 0
+        },
+        "end_s": {
+          "type": "number",
+          "minimum": 0
+        },
+        "quote": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "scene": {
+      "type": "object",
+      "required": [
+        "id",
+        "kind",
+        "template",
+        "start_s",
+        "end_s",
+        "narration",
+        "objective_ids",
+        "sources"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "enum": [
+            "content",
+            "transition"
+          ]
+        },
+        "template": {
+          "enum": [
+            "compare",
+            "process",
+            "warning",
+            "title",
+            "definition",
+            "cause_effect",
+            "capacity",
+            "recap"
+          ]
+        },
+        "start_s": {
+          "type": "number",
+          "minimum": 0
+        },
+        "end_s": {
+          "type": "number",
+          "minimum": 0
+        },
+        "narration": {
+          "type": "string",
+          "minLength": 1
+        },
+        "objective_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/source"
+          }
+        }
+      },
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "content"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "sources": {
+            "minItems": 1
+          },
+          "objective_ids": {
+            "minItems": 1
+          }
+        }
+      }
+    },
+    "question": {
+      "type": "object",
+      "required": [
+        "id",
+        "objective_id",
+        "prompt",
+        "options",
+        "answer_id",
+        "explanation",
+        "ask_at_s",
+        "review_at_s",
+        "sources"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "objective_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "prompt": {
+          "type": "string",
+          "minLength": 1
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "text"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "minItems": 2,
+          "maxItems": 4
+        },
+        "answer_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "explanation": {
+          "type": "string",
+          "minLength": 1
+        },
+        "ask_at_s": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "review_at_s": {
+          "type": "number",
+          "minimum": 0
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/source"
+          },
+          "minItems": 1
+        }
+      }
+    }
+  }
+}
